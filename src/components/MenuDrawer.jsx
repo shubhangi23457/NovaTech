@@ -36,7 +36,7 @@ export default function MenuDrawer({ open, onClose }) {
             </>
           )}
           <Link to="/wishlist" onClick={onClose}>Wishlist</Link>
-          <Link to="/seller" onClick={onClose}>Sell on NovaTech</Link>
+          <Link to="/seller" onClick={onClose}>Sell Your Product</Link>
           <Link to="/policies" onClick={onClose}>Store policies</Link>
         </nav>
       </div>

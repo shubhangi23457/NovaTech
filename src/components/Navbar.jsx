@@ -120,7 +120,7 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
           <Link className="sec-nav-link" to="/products?sort=discount">Deals</Link>
           <NavLink className={secClass} to="/wishlist">Wishlist</NavLink>
           <NavLink className={secClass} to="/orders">Returns &amp; Orders</NavLink>
-          <NavLink className={secClass} to="/seller">Sell on NovaTech</NavLink>
+          <NavLink className={secClass} to="/seller">Sell Your Product</NavLink>
         </div>
       </nav>
     </header>

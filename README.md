@@ -7,7 +7,7 @@ Electronics store built with **React 18, React Router 6, Context API and Vite**.
 npm install
 cp .env.example .env     # optional – defaults work
 npm run dev              # http://localhost:5173
-npm test                 # 63 automated tests (Vitest + Testing Library)
+npm test                 # automated tests (Vitest + Testing Library)
 npm run build            # production build in dist/
 npm run preview          # serve the build locally
 ```
@@ -23,7 +23,11 @@ Needs internet access when running: products come from the public DummyJSON API.
 | `/wishlist` | Wishlist (qty, move to cart) | public |
 | `/login`, `/register` | Auth forms | public only (signed-in users are redirected) |
 | `/cart`, `/checkout`, `/account`, `/orders` | Cart, demo checkout, profile/addresses/rewards, orders & returns | **protected** → `/login`, then back to the original page |
-| `/seller` | Seller application + demo listings form | public (listings need login) |
+| `/seller` | **Sell Your Product**: why sell + seller registration (needs sign-in) | public |
+| `/seller/dashboard` | Seller dashboard: totals, revenue/orders/status charts, recent transactions | **protected** + seller account |
+| `/seller/dashboard/products` | Product management: search/filter/sort, add (camera or upload), edit, delete | **protected** + seller account |
+| `/seller/dashboard/orders` | Order management: filter by status, update status, cancel | **protected** + seller account |
+| `/seller/dashboard/users` | Registered users + manage seller accounts (approve/suspend/reactivate/remove) | **protected** + seller account |
 | `/policies?policy=` | Store policies | public |
 | `/404`, `*` | Not found | public |
 
@@ -34,7 +38,7 @@ src/
                Pagination, CatalogView, FormInput, Modal, SidePanel, CartDrawer, MenuDrawer,
                ProtectedRoute, PublicOnlyRoute, ThemeIcon, …
   pages/       Home, Products, ProductDetails, SearchResults, Cart, Wishlist, Checkout, Login,
-               Register, Account, Orders, SellerDashboard, Policies, NotFound
+               Register, Account, Orders, Policies, NotFound, seller/ (Landing, Layout, Overview, Products, Orders, Users)
   context/     Auth, Cart, Wishlist, Theme, Toast  (+ hooks/useAuth, useCart, useWishlist, …)
   hooks/       useProducts, useProduct, useCatalogFilters (URL state), useDebounce, useStoredState …
   services/    productService (API), authService (mock), accountService (orders/rewards)
@@ -49,7 +53,16 @@ Data flow: **one source of truth per concern** – `CartContext` / `WishlistCont
 * Responses are validated/normalised in `normalizeProduct` (bad records are dropped). USD prices are converted to INR with `VITE_USD_TO_INR` (default 83) – a display convenience, not a real FX feed.
 * Loading skeletons, error + **Try again**, empty states, invalid-id and network-error handling are implemented.
 * Search/filter/sort run client-side on the cached catalog (the filters need the whole set, and this avoids a request per keystroke; typing is also debounced 300 ms). DummyJSON's `/products/search` endpoint is therefore intentionally not used.
-* **Limitation:** DummyJSON is read-only; sellers' "listings" are stored only in the browser and never appear in the catalog. It is a demo API, not a production database.
+* DummyJSON is read-only, so **products listed by NovaTech sellers are stored in the browser** and merged into the catalog on every `getProducts()` call (see Seller dashboard below). It is a demo API, not a production database.
+
+## Seller dashboard ("Sell Your Product")
+Everything runs in the browser, **no backend**. Data lives in one `localStorage` key (`novatech-seller-data`: products, orders, seller accounts) managed by `context/SellerContext.jsx` (Context API + the pure `sellerReducer` in `services/sellerService.js`).
+* **Camera:** `hooks/useCamera.js` (`getUserMedia`, back camera first, switch camera, stream always stopped on close) + `components/CameraCapture.jsx`. Photos are resized to 720 px and saved as JPEG data URLs (`utils/image.js`). If there is no camera / permission is denied / the page is not https, the dialog explains why and the seller can **Upload photo** instead. Camera access only works on `https://` or `localhost`.
+* **Charts:** hand-drawn responsive SVG (`components/charts/`): revenue (area), orders (bars), orders by status (donut). Each has hover/keyboard tooltips and a hidden data table for screen readers. No chart library, so nothing extra to install.
+* **Products:** search (debounced), category filter, sort, pagination; add / edit / delete with validation (`validateProduct`). Real products appear in the public shop and on `/products/sp_…`; stock is reduced when a shopper checks out (`recordMarketplaceSale`). "Sample data" products are demo-only and never appear in the shop.
+* **Orders:** status chips with counts, search, sort; status can only move forward (Pending → Processing → Shipped → Delivered); cancelling returns stock and removes the amount from revenue.
+* **Users:** registered accounts (public fields only) and seller accounts with approve / suspend / reactivate / remove. A suspended or pending seller is locked out of the dashboard and their products leave the shop.
+* **Limits (read this):** browser-only data is per device and editable by anyone with dev-tools; there are no real roles (any seller can open the Users tab; a real admin screen needs a server); `localStorage` holds ~5 MB so the app warns before photos fill it.
 
 ## Search, filters, sort
 All state lives in the URL (`/products?q=phone&category=Smartphones&brand=Apple&min=5000&max=90000&rating=4&stock=1&discount=10&sort=price-asc&page=2`) so links are shareable and refresh-safe. Filter groups are only shown if the data has that attribute; "Newest first" is only offered when products have a creation date. Logic is pure and unit-tested in `utils/productUtils.js`.
@@ -68,8 +81,8 @@ Checkout reads the global cart, validates the address, and creates a **demo orde
 * **Netlify:** `public/_redirects` (`/* /index.html 200`) is copied into `dist`.
 * Set `VITE_API_BASE_URL` / `VITE_USD_TO_INR` in the host's environment settings if you change them (see `.env.example`).
 
-## Tests (63)
-`productUtils` (search/filter/sort/URL), `productService` (normalising, caching, errors), `validation`, cart & wishlist (add/merge/qty/persistence/corrupt storage/ProductCard), auth service + protected routes + login/register forms, catalog pages (loading, URL query, debounce, filters, sort, empty, error + retry, product-not-found), checkout flow (validation, order creation, per-user carts), orders/returns, profile.
+## Tests
+`productUtils` (search/filter/sort/URL), `productService` (normalising, caching, errors), `validation`, cart & wishlist (add/merge/qty/persistence/corrupt storage/ProductCard), auth service + protected routes + login/register forms, catalog pages (loading, URL query, debounce, filters, sort, empty, error + retry, product-not-found), checkout flow (validation, order creation, per-user carts), orders/returns, profile, **seller** (`sellerService.test.js`: order rules, stats, monthly series, reducer, storage safety, shop bridge; `sellerDashboard.test.jsx`: registration gate, stat cards + charts, add/edit/delete product, camera dialog fallback, order status/cancel, user & seller management).
 
 ## Syllabus mapping (Front End Engineering-II)
 | Topic | Where |

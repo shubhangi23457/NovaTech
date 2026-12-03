@@ -55,7 +55,7 @@ export default function Footer() {
           <div>
             <h3>Account &amp; Seller</h3>
             <Link to="/account">My Account</Link>
-            <Link to="/seller">Become a Seller</Link>
+            <Link to="/seller">Sell Your Product</Link>
           </div>
         </div>
 

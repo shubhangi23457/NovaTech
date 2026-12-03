@@ -99,6 +99,12 @@ export async function getCurrentUser() {
   return publicUser(user);
 }
 
+/** All registered accounts (public fields only: never the password hash or salt). */
+export async function listUsers() {
+  await wait();
+  return readUsers().map(publicUser).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+}
+
 export async function updateProfile(userId, { name, email, phone }) {
   await wait();
   const users = readUsers();

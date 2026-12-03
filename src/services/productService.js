@@ -1,6 +1,7 @@
 // Product API client (DummyJSON by default — a free, READ-ONLY demo API).
 // It only supports GET for our purposes: there is no way to create/update/delete real products.
 import { formatCategory } from '../utils/categories.js';
+import { getListedSellerProducts, getSellerProductById } from './sellerService.js';
 
 export const API_BASE = (import.meta.env?.VITE_API_BASE_URL || 'https://dummyjson.com').replace(/\/$/, '');
 const USD_TO_INR = Number(import.meta.env?.VITE_USD_TO_INR) > 0 ? Number(import.meta.env.VITE_USD_TO_INR) : 83;
@@ -84,8 +85,19 @@ export async function getProductsByCategory(slug) {
 
 let catalogPromise = null;
 
-/** Whole NovaTech catalog. Cached for the session so pages/filters never refetch. */
+/**
+ * Whole NovaTech catalog = the (cached) API products + products listed by NovaTech sellers.
+ * Seller products are read from localStorage on every call, so a newly listed product shows up
+ * without refetching the API. With no seller products the cached array itself is returned.
+ */
 export function getProducts({ force = false } = {}) {
+  return loadApiProducts({ force }).then((api) => {
+    const own = getListedSellerProducts();
+    return own.length ? [...own, ...api] : api;
+  });
+}
+
+function loadApiProducts({ force = false } = {}) {
   if (force || !catalogPromise) {
     catalogPromise = Promise.all(CATALOG_CATEGORIES.map(getProductsByCategory))
       .then((groups) => {
@@ -103,6 +115,11 @@ const byIdCache = new Map();
 
 export async function getProductById(id) {
   const key = String(id ?? '').trim();
+  if (key.startsWith('sp_')) {
+    const own = getSellerProductById(key);
+    if (!own) throw new ApiError('Product not found.', { status: 404, kind: 'notfound' });
+    return own; // seller products are never cached: stock/price edits must show immediately
+  }
   if (!/^\d+$/.test(key)) throw new ApiError('Product not found.', { status: 404, kind: 'notfound' });
   if (byIdCache.has(key)) return byIdCache.get(key);
   const product = normalizeProduct(await request(`/products/${key}`));

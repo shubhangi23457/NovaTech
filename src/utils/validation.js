@@ -83,4 +83,14 @@ export function validateListing({ name, category, price, stock }) {
   });
 }
 
+export function validateProduct({ name, category, price, stock, description, brand }) {
+  return {
+    ...validateListing({ name, category, price, stock }),
+    ...clean({
+      description: maxLen(description, 500, 'Description'),
+      brand: maxLen(brand, 60, 'Brand'),
+    }),
+  };
+}
+
 export const validateNewsletter = ({ email }) => clean({ email: first(required(email, 'Email'), isEmail(email)) });

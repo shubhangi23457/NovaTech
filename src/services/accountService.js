@@ -1,6 +1,7 @@
 // Per-user orders, addresses and rewards, kept in localStorage (demo only: there is no order backend).
 import { storage, userKey } from '../utils/storage.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
+import { recordMarketplaceSale } from './sellerService.js';
 
 const today = () => new Date().toISOString().split('T')[0];
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -11,8 +12,9 @@ const saveOrders = (userId, orders) => storage.set(userKey(userId, 'orders'), or
 
 export const createOrderId = () => `NT-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
 
-export function addOrder(userId, order) {
+export function addOrder(userId, order, buyer) {
   saveOrders(userId, [order, ...getOrders(userId)]);
+  recordMarketplaceSale(order, buyer); // items sold by NovaTech sellers also appear in their dashboards
   const points = Math.round(order.total * 0.1);
   addRewardPoints(userId, points, `Purchase Cashback #${order.id}`);
   const unlocked = evaluateAchievements(userId);

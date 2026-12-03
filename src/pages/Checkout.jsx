@@ -91,7 +91,7 @@ export default function Checkout() {
         paymentMethod: payment, status: 'Order Placed',
         address: formatAddress(address), trackingStep: 1, returnRequested: false, returnReason: '',
       };
-      const { points } = addOrder(user.id, order);
+      const { points } = addOrder(user.id, order, { name: user.name, email: user.email });
       if (selected === 'new' && saveDraft) setAddresses((prev) => [...prev, address]);
       clearCart();
       setConfirmation({ id: order.id, total: order.total, points });
