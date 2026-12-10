@@ -3,6 +3,7 @@ import { useCart } from '../hooks/useCart.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import SidePanel from './SidePanel.jsx';
 import { onImageError } from './ProductCard.jsx';
+import { PLACEHOLDER_IMAGE } from '../utils/image.js';
 
 export default function CartDrawer({ open, onClose }) {
   const { items, totalItems, subtotal, increaseQuantity, decreaseQuantity, removeFromCart } = useCart();
@@ -27,7 +28,7 @@ export default function CartDrawer({ open, onClose }) {
         {items.length === 0 && <p className="empty-panel">Your shopping bag is empty.</p>}
         {items.map((item) => (
           <div className="panel-item" key={item.id}>
-            <img src={item.image || '/placeholder.svg'} alt={item.name} loading="lazy" onError={onImageError} />
+            <img src={item.image || PLACEHOLDER_IMAGE} alt={item.name} loading="lazy" onError={onImageError} />
             <div className="panel-item-info">
               <strong>{item.name}</strong>
               <small>{item.category}</small>

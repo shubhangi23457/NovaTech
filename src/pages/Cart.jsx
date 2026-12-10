@@ -4,6 +4,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import EmptyState from '../components/EmptyState.jsx';
 import { onImageError } from '../components/ProductCard.jsx';
+import { PLACEHOLDER_IMAGE } from '../utils/image.js';
 
 export default function Cart() {
   useDocumentTitle('Your cart');
@@ -25,7 +26,7 @@ export default function Cart() {
           <ul className="cart-list">
             {items.map((item) => (
               <li key={item.id} className="cart-row">
-                <Link to={`/products/${item.id}`}><img src={item.image || '/placeholder.svg'} alt={item.name} onError={onImageError} /></Link>
+                <Link to={`/products/${item.id}`}><img src={item.image || PLACEHOLDER_IMAGE} alt={item.name} onError={onImageError} /></Link>
                 <div style={{ flex: 1, minWidth: 150 }}>
                   <small className="muted">{item.category}</small>
                   <h3 style={{ margin: '2px 0 6px', fontSize: 15 }}><Link to={`/products/${item.id}`}>{item.name}</Link></h3>

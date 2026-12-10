@@ -69,6 +69,24 @@ export function sortProducts(products, sort) {
 
 export const applyCatalogQuery = (products, f) => sortProducts(filterProducts(searchProducts(products, f.q), f), f.sort);
 
+/**
+ * Options (with counts) for one multi-select filter group, e.g. 'categories' or 'brands'.
+ * Counts follow the current SEARCH and every OTHER active filter, but ignore this group's own
+ * selection (so ticking "Smartphones" still shows how many Laptops you would get instead).
+ * Options with no matches are hidden unless they are selected, so you can always untick them.
+ */
+export function facetOptions(products, f, facet) {
+  const field = facet === 'categories' ? 'category' : 'brand';
+  const pool = filterProducts(searchProducts(products, f.q), { ...f, [facet]: [] });
+  const counts = new Map();
+  pool.forEach((p) => { if (p[field]) counts.set(p[field], (counts.get(p[field]) || 0) + 1); });
+  (f[facet] || []).forEach((v) => { if (!counts.has(v)) counts.set(v, 0); });
+  return [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value));
+}
+
+/** Number of filters currently applied (not counting search or sort). */
+export const activeFilterCount = (f) => activeFilterChips(f).length;
+
 export const uniqueSorted = (values) => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
 export const hasNewestSort = (products) => products.some((p) => p.createdAt && !Number.isNaN(Date.parse(p.createdAt)));

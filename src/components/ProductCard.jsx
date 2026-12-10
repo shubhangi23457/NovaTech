@@ -1,15 +1,16 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../hooks/useCart.js';
 import { useWishlist } from '../hooks/useWishlist.js';
 import { useToast } from '../hooks/useToast.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { HeartIcon, StarIcon } from './Icons.jsx';
+import { PLACEHOLDER_IMAGE, onSellerImageError } from '../utils/image.js';
 
-export const onImageError = (e) => {
-  if (!e.currentTarget.src.endsWith('/placeholder.svg')) e.currentTarget.src = '/placeholder.svg';
-};
+export const onImageError = onSellerImageError; // swaps a broken image for the (base-path aware) placeholder
 
-export default function ProductCard({ product }) {
+// memo: a card only re-renders when its own product changes, not when the whole grid does
+function ProductCard({ product }) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { showToast } = useToast();
@@ -36,7 +37,7 @@ export default function ProductCard({ product }) {
         <HeartIcon filled={saved} width="18" height="18" />
       </button>
       <Link to={`/products/${product.id}`} className="product-image" aria-label={`View details for ${product.name}`}>
-        <img src={product.image || '/placeholder.svg'} alt={product.name} loading="lazy" decoding="async" onError={onImageError} />
+        <img src={product.image || PLACEHOLDER_IMAGE} alt={product.name} loading="lazy" decoding="async" onError={onImageError} />
         {product.discount >= 10 && <span className="product-label">{product.discount}% OFF</span>}
         <span className="quick-view">View Details ↗</span>
       </Link>
@@ -65,3 +66,5 @@ export default function ProductCard({ product }) {
     </article>
   );
 }
+
+export default memo(ProductCard);

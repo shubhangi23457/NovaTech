@@ -1,0 +1,13 @@
+{
+  "name": "NovaTech — Future-ready electronics",
+  "short_name": "NovaTech",
+  "description": "Premium electronics: smartphones, laptops, tablets, watches and accessories.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#1a1d1a",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

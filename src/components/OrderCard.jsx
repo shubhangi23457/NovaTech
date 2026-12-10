@@ -1,5 +1,6 @@
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { onImageError } from './ProductCard.jsx';
+import { PLACEHOLDER_IMAGE } from '../utils/image.js';
 
 const STEPS = ['Order Placed', 'Packed', 'Shipped', 'Delivered'];
 
@@ -26,7 +27,7 @@ export default function OrderCard({ order, onReturn }) {
       <div style={{ marginBlock: '20px 14px' }}>
         {order.items.map((item) => (
           <div key={item.id} className="order-line">
-            <img src={item.image || '/placeholder.svg'} alt="" onError={onImageError} />
+            <img src={item.image || PLACEHOLDER_IMAGE} alt="" onError={onImageError} />
             <div style={{ flex: 1 }}>
               <strong style={{ fontSize: 13 }}>{item.name}</strong>
               <div className="muted" style={{ fontSize: 11 }}>Quantity: {item.quantity} × {formatCurrency(item.price)}</div>

@@ -40,6 +40,7 @@ export function sanitizeSellerData(raw) {
 }
 
 export const readSellerData = () => sanitizeSellerData(storage.get(SELLER_DATA_KEY, null));
+export const readSellerRaw = () => { try { return localStorage.getItem(SELLER_DATA_KEY); } catch { return null; } };
 export const writeSellerData = (data) => storage.set(SELLER_DATA_KEY, data);
 
 // ---------- Sample data (deterministic, so charts look the same for tests) ----------
@@ -187,6 +188,56 @@ export function monthlySeries(orders, months = 6, now = new Date()) {
   return buckets;
 }
 
+// ---------- Date ranges for the dashboard charts ----------
+export const MAX_RANGE_MONTHS = 36;
+export const toIsoDay = isoDay;
+
+/** { from, to } (YYYY-MM-DD) covering the last `months` calendar months up to today. */
+export function presetRange(months, now = new Date()) {
+  return { from: isoDay(new Date(now.getFullYear(), now.getMonth() - (months - 1), 1)), to: isoDay(now) };
+}
+
+const monthSpan = (from, to) => {
+  const a = new Date(`${from}T00:00:00`);
+  const b = new Date(`${to}T00:00:00`);
+  return (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) + 1;
+};
+
+/** '' when the range is usable, otherwise a message to show next to the date inputs. */
+export function validateRange(from, to) {
+  if (!from || !to) return 'Choose both a start and an end date.';
+  if (Number.isNaN(new Date(`${from}T00:00:00`).getTime()) || Number.isNaN(new Date(`${to}T00:00:00`).getTime())) return 'Enter valid dates.';
+  if (from > to) return 'The start date must be on or before the end date.';
+  if (monthSpan(from, to) > MAX_RANGE_MONTHS) return `Please choose a range of ${MAX_RANGE_MONTHS / 12} years or less.`;
+  return '';
+}
+
+export const filterOrdersByRange = (orders, from, to) => orders.filter((o) => (!from || o.date >= from) && (!to || o.date <= to));
+
+/** Revenue + order count per calendar month between two dates (inclusive), oldest first. */
+export function rangeSeries(orders, from, to) {
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
+  const multiYear = start.getFullYear() !== end.getFullYear();
+  const buckets = [];
+  let y = start.getFullYear();
+  let m = start.getMonth();
+  while ((y < end.getFullYear() || (y === end.getFullYear() && m <= end.getMonth())) && buckets.length < MAX_RANGE_MONTHS) {
+    const mon = new Date(y, m, 1).toLocaleString('en-IN', { month: 'short' });
+    buckets.push({ key: `${y}-${pad(m + 1)}`, label: multiYear ? `${mon} ${String(y).slice(2)}` : mon, revenue: 0, orders: 0 });
+    m += 1;
+    if (m > 11) { m = 0; y += 1; }
+  }
+  const byKey = new Map(buckets.map((b) => [b.key, b]));
+  filterOrdersByRange(orders, from, to).forEach((o) => {
+    const b = byKey.get(String(o.date).slice(0, 7));
+    if (!b) return;
+    b.orders += 1;
+    if (o.status !== 'Cancelled') b.revenue += Number(o.total) || 0;
+  });
+  return buckets;
+}
+
 export const statusCounts = (orders) => ORDER_STATUSES.map((status) => ({ status, count: orders.filter((o) => o.status === status).length }));
 export const recentOrders = (orders, n = 6) => [...orders].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, n);
 
@@ -194,12 +245,13 @@ export const recentOrders = (orders, n = 6) => [...orders].sort((a, b) => (a.dat
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function toCatalogProduct(p, seller) {
-  const image = p.image || '';
+  const images = Array.isArray(p.images) && p.images.length ? p.images : p.image ? [p.image] : [];
+  const image = images[0] || '';
   return {
     id: p.id, name: p.name, description: p.description || '', category: p.category, categorySlug: slug(p.category),
     brand: p.brand || seller?.business || '', price: Number(p.price), oldPrice: null, discount: 0, rating: null,
     stock: p.stock, inStock: p.stock > 0, availability: p.stock > 0 ? 'In Stock' : 'Out of Stock',
-    image, images: image ? [image] : [], tags: [], sku: p.id, weight: null, dimensions: null,
+    image, images, tags: [], sku: p.id, weight: null, dimensions: null,
     warranty: '', shipping: '', returnPolicy: '', reviews: [], createdAt: p.createdAt || '',
     sellerId: p.sellerId, sellerName: seller?.business || '',
   };

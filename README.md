@@ -8,6 +8,8 @@ npm install
 cp .env.example .env     # optional – defaults work
 npm run dev              # http://localhost:5173
 npm test                 # automated tests (Vitest + Testing Library)
+npm run test:coverage    # same tests + coverage report (coverage/index.html)
+npm run typecheck        # type-checks the few TypeScript files (.ts/.tsx)
 npm run build            # production build in dist/
 npm run preview          # serve the build locally
 ```
@@ -56,13 +58,14 @@ Data flow: **one source of truth per concern** – `CartContext` / `WishlistCont
 * DummyJSON is read-only, so **products listed by NovaTech sellers are stored in the browser** and merged into the catalog on every `getProducts()` call (see Seller dashboard below). It is a demo API, not a production database.
 
 ## Seller dashboard ("Sell Your Product")
-Everything runs in the browser, **no backend**. Data lives in one `localStorage` key (`novatech-seller-data`: products, orders, seller accounts) managed by `context/SellerContext.jsx` (Context API + the pure `sellerReducer` in `services/sellerService.js`).
+Everything runs in the browser, **no backend**. Data lives in one `localStorage` key (`novatech-seller-data`: products, orders, seller accounts) managed by a **Zustand-style store** (`store/createStore.js` + `store/sellerStore.js`, read through `hooks/useSeller.js`) and the pure `sellerReducer` in `services/sellerService.js`. localStorage is the source of truth, so a shopper's checkout and other tabs stay in sync. To use the real Zustand package later, change one import in `sellerStore.js`.
 * **Camera:** `hooks/useCamera.js` (`getUserMedia`, back camera first, switch camera, stream always stopped on close) + `components/CameraCapture.jsx`. Photos are resized to 720 px and saved as JPEG data URLs (`utils/image.js`). If there is no camera / permission is denied / the page is not https, the dialog explains why and the seller can **Upload photo** instead. Camera access only works on `https://` or `localhost`.
 * **Charts:** hand-drawn responsive SVG (`components/charts/`): revenue (area), orders (bars), orders by status (donut). Each has hover/keyboard tooltips and a hidden data table for screen readers. No chart library, so nothing extra to install.
-* **Products:** search (debounced), category filter, sort, pagination; add / edit / delete with validation (`validateProduct`). Real products appear in the public shop and on `/products/sp_…`; stock is reduced when a shopper checks out (`recordMarketplaceSale`). "Sample data" products are demo-only and never appear in the shop.
-* **Orders:** status chips with counts, search, sort; status can only move forward (Pending → Processing → Shipped → Delivered); cancelling returns stock and removes the amount from revenue.
-* **Users:** registered accounts (public fields only) and seller accounts with approve / suspend / reactivate / remove. A suspended or pending seller is locked out of the dashboard and their products leave the shop.
-* **Limits (read this):** browser-only data is per device and editable by anyone with dev-tools; there are no real roles (any seller can open the Users tab; a real admin screen needs a server); `localStorage` holds ~5 MB so the app warns before photos fill it.
+* **Products:** search (debounced), category filter, sort, pagination; add / edit / delete with validation (`validateProduct`); **up to 4 photos** per product (first = main). Every save also sends `POST /products/add`, `PUT` or `DELETE` to the DummyJSON demo API (`services/sellerApi.js`, with retry). DummyJSON only *simulates* writes, so the table shows a **Demo API** badge (Synced / Simulated / Local only); turn it off with `VITE_SELLER_API_SYNC=false`. Real products appear in the public shop and on `/products/sp_…`; stock is reduced when a shopper checks out (`recordMarketplaceSale`). "Sample data" products are demo-only and never appear in the shop.
+* **Orders:** status chips with counts, search, sort, **Export CSV** (formula-injection safe); each order opens `/seller/dashboard/orders/:id` (items, timeline, actions); status can only move forward (Pending → Processing → Shipped → Delivered); cancelling returns stock and removes the amount from revenue.
+* **Overview:** totals, charts with a **period / custom date range**, a stock alert toast and a "Needs restocking" list.
+* **Users (admin only, `RoleRoute`):** registered accounts (public fields only) and seller accounts with approve / suspend / reactivate / remove. **Who is admin:** the emails in `VITE_ADMIN_EMAILS`, or if that is empty the first account created in that browser. A suspended or pending seller is locked out of the dashboard and their products leave the shop.
+* **Limits (read this):** browser-only data is per device and editable by anyone with dev-tools; roles are a UI convenience only (a real admin screen must be enforced on a server); `localStorage` holds ~5 MB so the app warns before photos fill it.
 
 ## Search, filters, sort
 All state lives in the URL (`/products?q=phone&category=Smartphones&brand=Apple&min=5000&max=90000&rating=4&stock=1&discount=10&sort=price-asc&page=2`) so links are shareable and refresh-safe. Filter groups are only shown if the data has that attribute; "Newest first" is only offered when products have a creation date. Logic is pure and unit-tested in `utils/productUtils.js`.
@@ -77,12 +80,45 @@ There is **no backend**, so `services/authService.js` is a clearly labelled **mo
 Checkout reads the global cart, validates the address, and creates a **demo order** (no payment, no card data collected). Orders, addresses, rewards and return requests are saved per user in `localStorage`; there is no fulfilment backend.
 
 ## Deployment
-* **Vercel:** `vercel.json` rewrites every path to `index.html`. Build command `npm run build`, output `dist`.
-* **Netlify:** `public/_redirects` (`/* /index.html 200`) is copied into `dist`.
-* Set `VITE_API_BASE_URL` / `VITE_USD_TO_INR` in the host's environment settings if you change them (see `.env.example`).
+The public path comes from `VITE_BASE` (see `vite.config.js`):
+* **Vercel / Netlify / local:** nothing to set (`/`). `vercel.json` and `public/_redirects` rewrite every path to `index.html`. Build command `npm run build`, output `dist`.
+* **GitHub Pages:** `.github/workflows/deploy.yml` sets `VITE_BASE=/<repo-name>/` automatically.
+* `.env.production` holds the production defaults; real environment variables on the host override it.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_BASE` | `/` | Public path of the site |
+| `VITE_API_BASE_URL` | `https://dummyjson.com` | Product API |
+| `VITE_USD_TO_INR` | `83` | Display price rate |
+| `VITE_API_RETRIES` | `2` | Extra tries for failed API calls (network / 5xx / 429) |
+| `VITE_MOCK_AUTH_DELAY` | `500` | Fake login latency in ms |
+| `VITE_SELLER_API_SYNC` | `true` | Send seller product writes to the demo API |
+| `VITE_ADMIN_EMAILS` | empty | Comma-separated admin emails |
+| `VITE_GEMINI_API_KEY` | empty | Gemini key for the chat (public in the build: restrict it!) |
+| `VITE_GEMINI_MODEL` | `gemini-3.5-flash` | Gemini model name |
+
+All `VITE_*` values are public in the built JavaScript: never put secrets in them.
+**Dependencies changed:** after pulling this version run `npm install` (not `npm ci`) once and commit the updated `package-lock.json`; the CI and deploy workflows use `npm ci` and need the lock file to match.
+
+## Nova: the Gemini chat assistant
+A floating **Ask Nova** button (bottom-right, every page) opens a chat powered by the Google Gemini API (`services/geminiService.js`, UI in `components/ChatPanel.jsx`, loaded lazily on first open).
+* **Setup:** create a free key at https://aistudio.google.com/apikey and either put it in `.env` as `VITE_GEMINI_API_KEY=...` (restart `npm run dev`), or leave it empty and paste it into the chat the first time (kept in that browser only). Model: `VITE_GEMINI_MODEL` (default `gemini-3.5-flash`; check the Gemini docs for current names).
+* **What it knows:** store rules, return/payment/delivery policies, and the few catalog products that match the question (name, price, brand, rating, stock; budget phrases like "under ₹20,000" are understood). It links products as `/products/ID`. It cannot see the visitor's account, orders or cart, and none of that is sent to Google.
+* **Safety:** only in-site links are clickable, replies are rendered as escaped text (no HTML), product text is flattened before it is sent, messages are limited to 500 characters, one request at a time, 25 s timeout, a temporary server error is retried once, and every failure shows a friendly message with "Try again".
+* **⚠ Key security:** with no backend, a key in the browser or in `VITE_GEMINI_API_KEY` can be read by anyone who opens dev-tools. In Google AI Studio / Cloud Console restrict the key to your website's address (HTTP referrers) and to the Generative Language API, and set a low quota. Never commit `.env`. For a real production site, call Gemini from a server or cloud function and keep the key there.
+
+## Filters, wishlist
+* **Filters:** the panel now opens as a sidebar on desktop and a slide-in drawer on phones, and can be closed with the **×** button (also Esc or the backdrop on phones; "Hide filters / Show filters" on desktop). Category and brand lists and their counts follow the current search and the other filters, so you only see options that can give results. A badge on the Filters button shows how many are active, and "Clear all filters" keeps your search and sort. (Before, the CSS order hid the panel on desktop and the phone drawer had no way to close.)
+* **Wishlist:** "−" lowers the quantity and at 1 it removes the product from the wishlist; the separate "Remove" button is gone.
+
+## Offline, PWA and performance
+`public/sw.js` + `manifest.webmanifest` (registered only in production builds) make visited pages, built files and API responses work offline; an offline bar appears. `?vitals` in the URL (or dev mode) logs Core Web Vitals (`utils/webVitals.js`). See `docs/PERFORMANCE.md`.
+
+## More documentation
+`docs/ARCHITECTURE.md` (diagram + reasons), `docs/DEMO_SCRIPT.md`, `docs/VIVA_QA.md`, `docs/PERFORMANCE.md`, `docs/ACCESSIBILITY.md`, `docs/GIT_WORKFLOW.md`.
 
 ## Tests
-`productUtils` (search/filter/sort/URL), `productService` (normalising, caching, errors), `validation`, cart & wishlist (add/merge/qty/persistence/corrupt storage/ProductCard), auth service + protected routes + login/register forms, catalog pages (loading, URL query, debounce, filters, sort, empty, error + retry, product-not-found), checkout flow (validation, order creation, per-user carts), orders/returns, profile, **seller** (`sellerService.test.js`: order rules, stats, monthly series, reducer, storage safety, shop bridge; `sellerDashboard.test.jsx`: registration gate, stat cards + charts, add/edit/delete product, camera dialog fallback, order status/cancel, user & seller management).
+`productUtils` (search/filter/sort/URL), `productService` (normalising, caching, errors), `validation`, cart & wishlist (add/merge/qty/persistence/corrupt storage/ProductCard), auth service + protected routes + login/register forms, catalog pages (loading, URL query, debounce, filters, sort, empty, error + retry, product-not-found), checkout flow (validation, order creation, per-user carts), orders/returns, profile, **seller** (`sellerService.test.js`: order rules, stats, monthly series, reducer, storage safety, shop bridge; `sellerDashboard.test.jsx`: registration gate, stat cards + charts, add/edit/delete product, camera dialog fallback, order status/cancel, order page, CSV export, admin-only Users page, date range, stock alert, demo-API sync), and `chatLogic.test.js` (Gemini request/response handling, chat context, filter options), `chatWidget.test.jsx` (chat flows), `filtersWishlist.test.jsx` (filters after search, close button, mobile drawer, wishlist quantity), and `platform.test.jsx` (store, infinite scroll, error boundary, offline bar, modal focus, navbar link, charts). Pure logic also covers retry/back-off, roles, CSV safety and the demo API calls.
 
 ## Syllabus mapping (Front End Engineering-II)
 | Topic | Where |
@@ -93,6 +129,11 @@ Checkout reads the global cart, validates the address, and creates a **demo orde
 | React Router (nested routes, params, search params, protected routes, 404, lazy routes) | `App.jsx`, `ProtectedRoute`, `useCatalogFilters` |
 | Forms & validation, controlled inputs | `FormInput`, `utils/validation.js`, `pages/Login|Register|Checkout` |
 | API integration, async, loading/error states | `services/productService.js`, `hooks/useProducts.js` |
-| Debouncing, memoisation, code splitting | `useDebounce`, `useMemo` in `CatalogView`, `React.lazy` in `App.jsx` |
+| Debouncing, memoisation, code splitting | `useDebounce`, `useMemo` in `CatalogView`, `memo` in `ProductCard` / seller rows, `React.lazy` in `App.jsx` |
+| Redux Toolkit / Zustand intro | `store/createStore.js`, `store/sellerStore.js` |
+| Retry, pagination, infinite scroll, CRUD with fetch | `withRetry` in `productService.js`, `useInfiniteScroll`, `CatalogView`, `services/sellerApi.js` |
+| Error handling in production | `components/ErrorBoundary.jsx`, `OfflineBanner` |
+| Performance (Lighthouse, Web Vitals) | `docs/PERFORMANCE.md`, `utils/webVitals.js`, `public/sw.js` |
+| TypeScript (beyond syllabus) | `tsconfig.json`, `src/types/seller.ts`, `*.ts` / `*.tsx` files |
 | Testing | `src/test/` |
 | Build & deploy (Vite, env vars, SPA rewrites) | `vite.config.js`, `.env.example`, `vercel.json` |

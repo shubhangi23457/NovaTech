@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
-import { uniqueSorted } from '../utils/productUtils.js';
-import { FilterIcon } from './Icons.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { facetOptions } from '../utils/productUtils.js';
 
 const PRICE_RANGES = [
   { label: 'All prices', min: '', max: '' },
@@ -13,16 +12,30 @@ const PRICE_RANGES = [
 
 const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** Only shows filter groups for attributes that the loaded catalog actually provides. */
-export default function FilterSidebar({ products, filters, onChange, onClear }) {
-  const [open, setOpen] = useState(false);
+/**
+ * Filter panel. Wide screens: a sidebar that can be hidden. Phones: a slide-in drawer
+ * (`modal`) with a backdrop, Esc to close, and a "Show N results" button.
+ * Category and brand lists (and their counts) follow the current search and the other filters.
+ */
+export default function FilterSidebar({ products, filters, onChange, onClear, open, onClose, modal, resultCount, activeCount }) {
   const [min, setMin] = useState(filters.min);
   const [max, setMax] = useState(filters.max);
+  const closeRef = useRef(null);
   useEffect(() => { setMin(filters.min); setMax(filters.max); }, [filters.min, filters.max]);
 
-  const categories = uniqueSorted(products.map((p) => p.category));
-  const brands = uniqueSorted(products.map((p) => p.brand));
-  const countBy = (key, v) => products.filter((p) => p[key] === v).length;
+  // Drawer behaviour on small screens: Esc closes, page behind does not scroll, focus moves to the close button.
+  useEffect(() => {
+    if (!open || !modal) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = previous; };
+  }, [open, modal, onClose]);
+
+  const categories = facetOptions(products, filters, 'categories');
+  const brands = facetOptions(products, filters, 'brands');
   const hasDiscount = products.some((p) => p.discount > 0);
   const hasStock = products.some((p) => p.stock !== null);
   const hasRating = products.some((p) => p.rating != null);
@@ -37,18 +50,22 @@ export default function FilterSidebar({ products, filters, onChange, onClear }) 
   const rangeValue = PRICE_RANGES.find((r) => r.min === filters.min && r.max === filters.max)?.label ?? '';
 
   return (
-    <aside className="search-sidebar" aria-label="Product filters">
-      <button type="button" className="search-filter-toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="catalog-filters">
-        <FilterIcon /> Filters
-      </button>
-      <div className={`search-filters ${open ? 'active' : ''}`} id="catalog-filters">
+    <>
+      {open && modal && <div className="filter-backdrop" onClick={onClose} aria-hidden="true" />}
+      <aside className={`filter-panel ${open ? 'is-open' : ''}`} id="catalog-filters" aria-label="Product filters" hidden={!open}>
+        <div className="filter-panel-head">
+          <h2>Filters{activeCount > 0 && <span className="filters-count">{activeCount}</span>}</h2>
+          <button type="button" className="filter-close" ref={closeRef} onClick={onClose} aria-label="Close filters">×</button>
+        </div>
+
         <div className="filter-group">
           <h3 className="filter-title">Category</h3>
           <div className="filter-options">
-            {categories.map((c) => (
-              <label key={c} className="filter-check">
-                <input type="checkbox" checked={filters.categories.includes(c)} onChange={() => onChange({ categories: toggle(filters.categories, c) })} />
-                {c} <small>({countBy('category', c)})</small>
+            {categories.length === 0 && <p className="muted filter-empty">No categories for this search.</p>}
+            {categories.map(({ value, count }) => (
+              <label key={value} className="filter-check">
+                <input type="checkbox" checked={filters.categories.includes(value)} onChange={() => onChange({ categories: toggle(filters.categories, value) })} />
+                {value} <small>({count})</small>
               </label>
             ))}
           </div>
@@ -58,10 +75,10 @@ export default function FilterSidebar({ products, filters, onChange, onClear }) 
           <div className="filter-group">
             <h3 className="filter-title">Brand</h3>
             <div className="filter-options scroll-options">
-              {brands.map((b) => (
-                <label key={b} className="filter-check">
-                  <input type="checkbox" checked={filters.brands.includes(b)} onChange={() => onChange({ brands: toggle(filters.brands, b) })} />
-                  {b} <small>({countBy('brand', b)})</small>
+              {brands.map(({ value, count }) => (
+                <label key={value} className="filter-check">
+                  <input type="checkbox" checked={filters.brands.includes(value)} onChange={() => onChange({ brands: toggle(filters.brands, value) })} />
+                  {value} <small>({count})</small>
                 </label>
               ))}
             </div>
@@ -123,8 +140,11 @@ export default function FilterSidebar({ products, filters, onChange, onClear }) 
           </div>
         )}
 
-        <button type="button" className="filter-clear-btn" onClick={onClear}>Clear all filters</button>
-      </div>
-    </aside>
+        <div className="filter-panel-foot">
+          <button type="button" className="filter-clear-btn" onClick={onClear} disabled={activeCount === 0}>Clear all filters</button>
+          <button type="button" className="button button-lime filter-apply" onClick={onClose}>Show {resultCount} {resultCount === 1 ? 'result' : 'results'}</button>
+        </div>
+      </aside>
+    </>
   );
 }

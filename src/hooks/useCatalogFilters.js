@@ -13,7 +13,7 @@ export function useCatalogFilters() {
     setParams(paramsFromFilters(next), { replace });
   }, [filters, setParams]);
 
-  const clearAll = useCallback(() => setParams(paramsFromFilters({ ...DEFAULT_FILTERS, q: filters.q }), { replace: true }), [filters.q, setParams]);
+  const clearAll = useCallback(() => setParams(paramsFromFilters({ ...DEFAULT_FILTERS, q: filters.q, sort: filters.sort }), { replace: true }), [filters.q, filters.sort, setParams]);
 
   return { filters, update, clearAll };
 }

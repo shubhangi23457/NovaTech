@@ -6,8 +6,14 @@ import {
 import { __resetProductCache, getProductById, getProducts } from '../services/productService.js';
 import { validateProduct } from '../utils/validation.js';
 import { fitSize } from '../utils/image.js';
-import { niceMax, compactInr } from '../components/charts/chartUtils.js';
+import { niceMax, compactInr } from '../components/charts/chartUtils.ts';
 import { mockCatalogFetch } from './fixtures.js';
+import { csvCell, ordersToCsv, toCsv } from '../utils/csv.ts';
+import { roleOf } from '../services/authService.js';
+import { ApiError, withRetry } from '../services/productService.js';
+import { filterOrdersByRange, presetRange, rangeSeries, validateRange } from '../services/sellerService.js';
+import { syncCreate, syncDelete, syncUpdate } from '../services/sellerApi.js';
+import { vi } from 'vitest';
 
 const order = (over = {}) => ({ id: 'O1', sellerId: 'u1', customerName: 'Asha', customerEmail: 'asha@example.com', date: '2026-12-01', items: [{ productId: 'sp_a', name: 'A', price: 100, quantity: 2 }], total: 200, status: 'Pending', payment: 'UPI', ...over });
 const product = (over = {}) => ({ id: 'sp_a', sellerId: 'u1', name: 'A', category: 'Laptops', price: 100, stock: 3, ...over });
@@ -186,5 +192,106 @@ describe('product validation, image sizing and chart helpers', () => {
     expect(niceMax(1800)).toBe(2000);
     expect(compactInr(45000)).toBe('₹45K');
     expect(compactInr(250000)).toBe('₹2.5L');
+  });
+});
+
+describe('date ranges for the charts', () => {
+  const orders = [order({ id: 'a', date: '2026-12-01', total: 100, status: 'Delivered' }), order({ id: 'b', date: '2026-11-15', total: 50, status: 'Cancelled' }), order({ id: 'c', date: '2026-10-31', total: 70 }), order({ id: 'd', date: '2025-01-01', total: 999 })];
+  it('builds a preset range ending today', () => {
+    expect(presetRange(3, new Date(2026, 11, 3))).toEqual({ from: '2026-10-01', to: '2026-12-03' });
+  });
+  it('validates ranges', () => {
+    expect(validateRange('', '2026-01-01')).toMatch(/both/i);
+    expect(validateRange('2026-02-01', '2026-01-01')).toMatch(/on or before/i);
+    expect(validateRange('2020-01-01', '2026-01-01')).toMatch(/3 years/);
+    expect(validateRange('2026-01-01', '2026-06-01')).toBe('');
+  });
+  it('filters orders by day (inclusive) and buckets by month', () => {
+    expect(filterOrdersByRange(orders, '2026-11-15', '2026-12-01').map((o) => o.id)).toEqual(['a', 'b']);
+    const series = rangeSeries(orders, '2026-10-01', '2026-12-31');
+    expect(series.map((s) => s.key)).toEqual(['2026-10', '2026-11', '2026-12']);
+    expect(series.map((s) => s.revenue)).toEqual([70, 0, 100]);
+  });
+  it('adds the year to labels when the range spans years', () => {
+    expect(rangeSeries([], '2025-12-01', '2026-01-31').map((s) => s.label)).toEqual(['Dec 25', 'Jan 26']);
+  });
+});
+
+describe('CSV export', () => {
+  it('escapes quotes, commas and newlines', () => {
+    expect(csvCell('a,b')).toBe('"a,b"');
+    expect(csvCell('say "hi"')).toBe('"say ""hi"""');
+    expect(csvCell('line1\nline2')).toBe('"line1\nline2"');
+    expect(csvCell(null)).toBe('');
+    expect(csvCell(-5)).toBe('-5');
+  });
+  it('defuses spreadsheet formulas typed by customers', () => {
+    expect(csvCell('=HYPERLINK("http://evil")')).toBe('"\'=HYPERLINK(""http://evil"")"');
+    expect(csvCell('+1')).toBe("'+1");
+    expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)");
+  });
+  it('writes one header row and one row per order', () => {
+    const csv = ordersToCsv([order({ customerName: 'Asha, K.' })]);
+    const lines = csv.split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe('Order ID,Date,Customer,Email,Items,Total (INR),Status,Payment');
+    expect(lines[1]).toBe('O1,2026-12-01,"Asha, K.",asha@example.com,A x2,200,Pending,UPI');
+    expect(toCsv(['x'], [])).toBe('x');
+  });
+});
+
+describe('API retry with back-off', () => {
+  it('retries temporary failures and then succeeds', async () => {
+    let calls = 0;
+    const result = await withRetry(async () => { calls += 1; if (calls < 3) throw new ApiError('down', { kind: 'network' }); return 'ok'; }, { retries: 2, delay: 0 });
+    expect(result).toBe('ok');
+    expect(calls).toBe(3);
+  });
+  it('gives up after the retry limit', async () => {
+    let calls = 0;
+    await expect(withRetry(async () => { calls += 1; throw new ApiError('boom', { kind: 'http', status: 503 }); }, { retries: 2, delay: 0 })).rejects.toMatchObject({ status: 503 });
+    expect(calls).toBe(3);
+  });
+  it('does not retry things that will never work (404, bad data)', async () => {
+    let calls = 0;
+    await expect(withRetry(async () => { calls += 1; throw new ApiError('missing', { kind: 'notfound', status: 404 }); }, { retries: 2, delay: 0 })).rejects.toMatchObject({ kind: 'notfound' });
+    expect(calls).toBe(1);
+  });
+});
+
+describe('roles', () => {
+  const u = (id, email, createdAt) => ({ id, email, createdAt });
+  it('makes the first account in the browser the admin', () => {
+    const users = [u('2', 'b@x.com', '2026-02-01'), u('1', 'a@x.com', '2026-01-01')];
+    expect(roleOf(users[1], users)).toBe('admin');
+    expect(roleOf(users[0], users)).toBe('user');
+  });
+});
+
+describe('demo API sync (POST / PUT / DELETE)', () => {
+  const reply = (status, body = {}) => vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: status < 400, status, json: async () => body });
+  const p = { name: 'A', category: 'Laptops', price: 10, stock: 2, description: '', brand: '' };
+  it('POSTs a new product and keeps the id the API returns', async () => {
+    const spy = reply(201, { id: 195 });
+    expect(await syncCreate(p)).toMatchObject({ status: 'synced', apiId: 195 });
+    expect(spy.mock.calls[0][0]).toMatch(/\/products\/add$/);
+    expect(JSON.parse(spy.mock.calls[0][1].body)).toMatchObject({ title: 'A', category: 'laptops' });
+  });
+  it('PUTs an update, and reports "simulated" when the demo API answers 404', async () => {
+    reply(200, {});
+    expect(await syncUpdate({ ...p, sync: { apiId: 195 } })).toMatchObject({ status: 'synced' });
+    vi.restoreAllMocks();
+    reply(404, { message: 'not found' });
+    expect(await syncUpdate({ ...p, sync: { apiId: 195 } })).toMatchObject({ status: 'simulated' });
+  });
+  it('falls back to "local" when offline, and never throws', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    expect((await syncCreate(p)).status).toBe('local');
+    expect((await syncDelete(5)).status).toBe('local');
+  });
+  it('sends DELETE for a known api id', async () => {
+    const spy = reply(200, { isDeleted: true });
+    expect((await syncDelete(195)).status).toBe('synced');
+    expect(spy.mock.calls[0][1].method).toBe('DELETE');
   });
 });

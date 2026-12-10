@@ -1,14 +1,15 @@
 import { lazy, Suspense } from 'react';
-import { Outlet, Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { CartProvider } from './context/CartContext.jsx';
 import { WishlistProvider } from './context/WishlistContext.jsx';
-import { SellerProvider } from './context/SellerContext.jsx';
 import MainLayout from './layouts/MainLayout.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import RoleRoute from './components/RoleRoute.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import PublicOnlyRoute from './components/PublicOnlyRoute.jsx';
 import LoadingSpinner from './components/LoadingSpinner.jsx';
 import Home from './pages/Home.jsx';
@@ -32,15 +33,19 @@ const SellerLayout = lazy(() => import('./pages/seller/SellerLayout.jsx'));
 const SellerOverview = lazy(() => import('./pages/seller/Overview.jsx'));
 const SellerProducts = lazy(() => import('./pages/seller/SellerProducts.jsx'));
 const SellerOrders = lazy(() => import('./pages/seller/SellerOrders.jsx'));
+const SellerOrderDetail = lazy(() => import('./pages/seller/OrderDetail.jsx'));
 const SellerUsers = lazy(() => import('./pages/seller/SellerUsers.jsx'));
 
 export default function App() {
+  const location = useLocation();
   return (
     <ThemeProvider>
       <ToastProvider>
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>
+              {/* last line of defence: a crash anywhere shows a friendly message, and a new URL clears it */}
+              <ErrorBoundary resetKey={location.pathname}>
               <Suspense fallback={<LoadingSpinner />}>
                 <Routes>
                   <Route element={<MainLayout />}>
@@ -50,14 +55,17 @@ export default function App() {
                     <Route path="search" element={<SearchResults />} />
                     <Route path="wishlist" element={<Wishlist />} />
                     <Route path="policies" element={<Policies />} />
-                    <Route path="seller" element={<SellerProvider><Outlet /></SellerProvider>}>
+                    <Route path="seller">
                       <Route index element={<SellerLanding />} />
                       <Route element={<ProtectedRoute />}>
                         <Route path="dashboard" element={<SellerLayout />}>
                           <Route index element={<SellerOverview />} />
                           <Route path="products" element={<SellerProducts />} />
                           <Route path="orders" element={<SellerOrders />} />
-                          <Route path="users" element={<SellerUsers />} />
+                          <Route path="orders/:id" element={<SellerOrderDetail />} />
+                          <Route element={<RoleRoute role="admin" />}>
+                            <Route path="users" element={<SellerUsers />} />
+                          </Route>
                         </Route>
                       </Route>
                     </Route>
@@ -78,6 +86,7 @@ export default function App() {
                   </Route>
                 </Routes>
               </Suspense>
+              </ErrorBoundary>
             </WishlistProvider>
           </CartProvider>
         </AuthProvider>

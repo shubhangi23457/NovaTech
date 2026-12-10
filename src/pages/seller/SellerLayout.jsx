@@ -1,18 +1,20 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth.js';
 import { useSeller } from '../../hooks/useSeller.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import EmptyState from '../../components/EmptyState.jsx';
 
 const LINKS = [
-  ['/seller/dashboard', 'Overview', true],
-  ['/seller/dashboard/products', 'Products', false],
-  ['/seller/dashboard/orders', 'Orders', false],
-  ['/seller/dashboard/users', 'Users & sellers', false],
+  { to: '/seller/dashboard', label: 'Overview', end: true },
+  { to: '/seller/dashboard/products', label: 'Products' },
+  { to: '/seller/dashboard/orders', label: 'Orders' },
+  { to: '/seller/dashboard/users', label: 'Users & sellers', adminOnly: true },
 ];
 
 /** Dashboard shell: guards on the seller account, then shows a side menu + the nested page. */
 export default function SellerLayout() {
   useDocumentTitle('Seller dashboard');
+  const { user } = useAuth();
   const { mySeller } = useSeller();
 
   if (!mySeller) {
@@ -42,7 +44,9 @@ export default function SellerLayout() {
       </div>
       <div className="seller-layout">
         <nav className="seller-nav" aria-label="Seller dashboard sections">
-          {LINKS.map(([to, label, end]) => <NavLink key={to} to={to} end={end} className={({ isActive }) => `seller-nav-link ${isActive ? 'active' : ''}`}>{label}</NavLink>)}
+          {LINKS.filter((l) => !l.adminOnly || user?.role === 'admin').map((l) => (
+            <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `seller-nav-link ${isActive ? 'active' : ''}`}>{l.label}</NavLink>
+          ))}
         </nav>
         <section className="seller-content" aria-live="polite"><Outlet /></section>
       </div>

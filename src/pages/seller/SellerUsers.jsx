@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSeller } from '../../hooks/useSeller.js';
 import { useToast } from '../../hooks/useToast.js';
 import { listUsers } from '../../services/authService.js';
-import { formatDate } from '../../utils/formatDate.js';
+import { formatDate } from '../../utils/formatDate.ts';
 import EmptyState from '../../components/EmptyState.jsx';
 import LoadingSpinner from '../../components/LoadingSpinner.jsx';
 import Modal from '../../components/Modal.jsx';
-import StatusBadge from '../../components/seller/StatusBadge.jsx';
+import StatusBadge from '../../components/seller/StatusBadge.tsx';
 
 export default function SellerUsers() {
   const { data, sellerId, setSellerStatus, removeSeller } = useSeller();

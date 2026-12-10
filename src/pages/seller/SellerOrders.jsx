@@ -1,14 +1,17 @@
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useSeller } from '../../hooks/useSeller.js';
 import { useToast } from '../../hooks/useToast.js';
 import { useDebounce } from '../../hooks/useDebounce.js';
-import { ORDER_STATUSES, canCancel, nextStatuses } from '../../services/sellerService.js';
+import { ORDER_STATUSES, toIsoDay } from '../../services/sellerService.js';
+import { downloadTextFile, ordersToCsv } from '../../utils/csv.ts';
 import { formatCurrency } from '../../utils/formatCurrency.js';
-import { formatDate } from '../../utils/formatDate.js';
+import { formatDate } from '../../utils/formatDate.ts';
 import EmptyState from '../../components/EmptyState.jsx';
-import Modal from '../../components/Modal.jsx';
 import Pagination from '../../components/Pagination.jsx';
-import StatusBadge from '../../components/seller/StatusBadge.jsx';
+import StatusBadge from '../../components/seller/StatusBadge.tsx';
+import OrderActions from '../../components/seller/OrderActions.jsx';
+import CancelOrderModal from '../../components/seller/CancelOrderModal.jsx';
 
 const PAGE_SIZE = 8;
 const SORTS = {
@@ -16,6 +19,23 @@ const SORTS = {
   oldest: (a, b) => a.date.localeCompare(b.date),
   'total-desc': (a, b) => b.total - a.total,
 };
+
+// memo: changing one order's status re-renders that row only
+const OrderRow = memo(function OrderRow({ order: o, onStatus, onCancel }) {
+  return (
+    <tr>
+      <td>
+        <Link to={`/seller/dashboard/orders/${encodeURIComponent(o.id)}`} aria-label={`View order ${o.id}`}><strong>{o.id}</strong></Link>
+        <div className="muted" style={{ fontSize: 11 }}>{formatDate(o.date)} · {o.payment}</div>
+      </td>
+      <td>{o.customerName}<div className="muted" style={{ fontSize: 11 }}>{o.customerEmail}</div></td>
+      <td>{o.items.map((i) => <div key={i.productId} style={{ fontSize: 12 }}>{i.name} × {i.quantity}</div>)}</td>
+      <td className={o.status === 'Cancelled' ? 'struck' : ''}>{formatCurrency(o.total)}</td>
+      <td><StatusBadge status={o.status} /></td>
+      <td><OrderActions order={o} onStatus={onStatus} onCancel={onCancel} /></td>
+    </tr>
+  );
+});
 
 export default function SellerOrders() {
   const { mine, setOrderStatus, cancelOrder } = useSeller();
@@ -35,15 +55,21 @@ export default function SellerOrders() {
   const safePage = Math.min(page, totalPages);
   const visible = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const changeStatus = (order, next) => {
-    if (!next) return;
+  const changeStatus = useCallback((order, next) => {
     setOrderStatus(order.id, next);
     showToast(`Order ${order.id} marked ${next}.`);
-  };
-  const confirmCancel = () => {
-    cancelOrder(toCancel.id);
-    showToast(`Order ${toCancel.id} cancelled and stock restored.`);
+  }, [setOrderStatus, showToast]);
+  const requestCancel = useCallback((order) => setToCancel(order), []);
+  const confirmCancel = (order) => {
+    cancelOrder(order.id);
+    showToast(`Order ${order.id} cancelled and stock restored.`);
     setToCancel(null);
+  };
+
+  // exports exactly what the filters currently show (all pages, not just the visible page)
+  const exportCsv = () => {
+    downloadTextFile(`novatech-orders-${toIsoDay(new Date())}.csv`, ordersToCsv(rows));
+    showToast(`Exported ${rows.length} order${rows.length === 1 ? '' : 's'} to CSV.`);
   };
 
   return (
@@ -64,6 +90,7 @@ export default function SellerOrders() {
           <option value="oldest">Oldest first</option>
           <option value="total-desc">Highest amount</option>
         </select>
+        <button type="button" className="button button-outline" onClick={exportCsv} disabled={rows.length === 0}>⬇ Export CSV</button>
       </div>
 
       {mine.orders.length === 0 ? (
@@ -77,25 +104,7 @@ export default function SellerOrders() {
             <table className="data-table" data-testid="orders-table">
               <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Manage</th></tr></thead>
               <tbody>
-                {visible.map((o) => {
-                  const next = nextStatuses(o.status);
-                  return (
-                    <tr key={o.id}>
-                      <td><strong>{o.id}</strong><div className="muted" style={{ fontSize: 11 }}>{formatDate(o.date)} · {o.payment}</div></td>
-                      <td>{o.customerName}<div className="muted" style={{ fontSize: 11 }}>{o.customerEmail}</div></td>
-                      <td>{o.items.map((i) => <div key={i.productId} style={{ fontSize: 12 }}>{i.name} × {i.quantity}</div>)}</td>
-                      <td className={o.status === 'Cancelled' ? 'struck' : ''}>{formatCurrency(o.total)}</td>
-                      <td><StatusBadge status={o.status} /></td>
-                      <td><div className="row-actions">
-                        <select aria-label={`Update status of order ${o.id}`} value="" disabled={!next.length} onChange={(e) => changeStatus(o, e.target.value)}>
-                          <option value="">{next.length ? 'Update status…' : 'No changes'}</option>
-                          {next.map((s) => <option key={s} value={s}>{s}</option>)}
-                        </select>
-                        {canCancel(o.status) && <button type="button" className="button button-outline danger" onClick={() => setToCancel(o)} aria-label={`Cancel order ${o.id}`}>Cancel</button>}
-                      </div></td>
-                    </tr>
-                  );
-                })}
+                {visible.map((o) => <OrderRow key={o.id} order={o} onStatus={changeStatus} onCancel={requestCancel} />)}
               </tbody>
             </table>
           </div>
@@ -103,13 +112,7 @@ export default function SellerOrders() {
         </>
       )}
 
-      <Modal open={Boolean(toCancel)} title="Cancel this order?" onClose={() => setToCancel(null)}>
-        <p className="muted">Order <strong>{toCancel?.id}</strong> for {toCancel?.customerName} ({toCancel && formatCurrency(toCancel.total)}) will be cancelled, removed from your revenue, and the items go back into stock.</p>
-        <div className="state-actions" style={{ justifyContent: 'flex-start', marginTop: 20 }}>
-          <button type="button" className="button button-outline" onClick={() => setToCancel(null)}>Keep order</button>
-          <button type="button" className="button button-lime" onClick={confirmCancel}>Yes, cancel order</button>
-        </div>
-      </Modal>
+      <CancelOrderModal order={toCancel} onClose={() => setToCancel(null)} onConfirm={confirmCancel} />
     </>
   );
 }

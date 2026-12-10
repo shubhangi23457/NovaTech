@@ -18,7 +18,29 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path) {
+const envRetries = Number(import.meta.env?.VITE_API_RETRIES);
+export const API_RETRIES = Number.isInteger(envRetries) && envRetries >= 0 ? envRetries : 2;
+const RETRY_DELAY_MS = import.meta.env?.MODE === 'test' ? 0 : 400;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Only temporary problems are worth retrying: no connection, a server error (5xx) or "slow down" (429). */
+const isRetryable = (err) => err instanceof ApiError && (err.kind === 'network' || (err.kind === 'http' && (err.status >= 500 || err.status === 429)));
+
+/** Runs `task`; on a temporary failure waits 400 ms, 800 ms, ... and tries again (at most `retries` extra times). */
+export async function withRetry(task, { retries = API_RETRIES, delay = RETRY_DELAY_MS } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await task();
+    } catch (err) {
+      if (attempt >= retries || !isRetryable(err)) throw err;
+      await sleep(delay * 2 ** attempt);
+    }
+  }
+}
+
+const request = (path) => withRetry(() => requestOnce(path));
+
+async function requestOnce(path) {
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, { headers: { Accept: 'application/json' } });

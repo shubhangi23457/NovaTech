@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { formatCurrency } from '../../utils/formatCurrency.js';
-import { compactInr, niceMax } from './chartUtils.js';
+import { compactInr, niceMax } from './chartUtils.ts';
 
 const W = 640, H = 260, PAD = { top: 16, right: 16, bottom: 30, left: 52 };
 const IW = W - PAD.left - PAD.right, IH = H - PAD.top - PAD.bottom;

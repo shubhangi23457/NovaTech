@@ -15,6 +15,7 @@ import EmptyState from '../components/EmptyState.jsx';
 import ProductGrid from '../components/ProductGrid.jsx';
 import { HeartIcon, StarIcon } from '../components/Icons.jsx';
 import { onImageError } from '../components/ProductCard.jsx';
+import { PLACEHOLDER_IMAGE } from '../utils/image.js';
 
 function Specs({ p }) {
   const rows = [
@@ -77,7 +78,7 @@ export default function ProductDetails() {
     <div className="section-wrap product-page-wrap">
       <div className="product-detail-layout">
         <div className="product-gallery">
-          <img src={product.images[imgIndex] || product.image || '/placeholder.svg'} alt={product.name} onError={onImageError} />
+          <img src={product.images[imgIndex] || product.image || PLACEHOLDER_IMAGE} alt={product.name} onError={onImageError} />
           {product.images.length > 1 && (
             <div className="gallery-thumbs">
               {product.images.slice(0, 5).map((src, i) => (

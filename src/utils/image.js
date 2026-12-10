@@ -56,3 +56,7 @@ export const PLACEHOLDER_IMAGE = `${import.meta.env?.BASE_URL || '/'}placeholder
 export const onSellerImageError = (e) => {
   if (!e.currentTarget.src.endsWith('placeholder.svg')) e.currentTarget.src = PLACEHOLDER_IMAGE;
 };
+
+export const MAX_PRODUCT_PHOTOS = 4;
+/** Total characters of a list of data-URL photos (used to stay inside the localStorage budget). */
+export const photoBytes = (images) => (Array.isArray(images) ? images.reduce((n, s) => n + String(s).length, 0) : 0);

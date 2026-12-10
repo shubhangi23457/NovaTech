@@ -89,7 +89,7 @@ function RewardsTab({ userId }) {
           return (
             <div key={a.id} className={`achievement-badge ${on ? 'unlocked' : 'locked'}`}>
               <div className="icon">{a.icon}</div><strong>{a.name}</strong><p>{a.desc}</p>
-              <span style={{ font: '700 10px var(--mono)', color: 'var(--lime)' }}>{on ? 'Unlocked ✓' : `Locked (+${a.points} pts)`}</span>
+              <span style={{ font: '700 10px var(--mono)', color: 'var(--lime-text)' }}>{on ? 'Unlocked ✓' : `Locked (+${a.points} pts)`}</span>
             </div>
           );
         })}

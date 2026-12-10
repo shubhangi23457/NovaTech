@@ -5,6 +5,9 @@ import Footer from '../components/Footer.jsx';
 import CartDrawer from '../components/CartDrawer.jsx';
 import MenuDrawer from '../components/MenuDrawer.jsx';
 import ScrollToTop from '../components/ScrollToTop.jsx';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
+import OfflineBanner from '../components/OfflineBanner.jsx';
+import ChatWidget from '../components/ChatWidget.jsx';
 
 export default function MainLayout() {
   const [panel, setPanel] = useState(null); // null | 'cart' | 'menu'
@@ -16,13 +19,15 @@ export default function MainLayout() {
     <>
       <a href="#main" className="skip-link">Skip to main content</a>
       <ScrollToTop />
+      <OfflineBanner />
       <Navbar onOpenCart={() => setPanel('cart')} onOpenMenu={() => setPanel('menu')} />
       <main id="main" tabIndex={-1}>
-        <Outlet />
+        <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
       </main>
       <Footer />
       <CartDrawer open={panel === 'cart'} onClose={close} />
       <MenuDrawer open={panel === 'menu'} onClose={close} />
+      <ChatWidget />
     </>
   );
 }

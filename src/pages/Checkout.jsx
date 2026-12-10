@@ -12,6 +12,7 @@ import { validateAddress } from '../utils/validation.js';
 import EmptyState from '../components/EmptyState.jsx';
 import AddressForm, { EMPTY_ADDRESS, formatAddress } from '../components/AddressForm.jsx';
 import { onImageError } from '../components/ProductCard.jsx';
+import { PLACEHOLDER_IMAGE } from '../utils/image.js';
 
 const PAYMENTS = [
   ['UPI', 'UPI Payment (Instant)', 'Google Pay, PhonePe, Paytm'],
@@ -44,7 +45,7 @@ export default function Checkout() {
         <div className="confirm-box">
           <div>Order Number: <strong>{confirmation.id}</strong></div>
           <div style={{ marginTop: 4 }}>Total: <strong>{formatCurrency(confirmation.total)}</strong></div>
-          <div style={{ marginTop: 4 }}>Points Earned: <strong style={{ color: 'var(--lime)' }}>{confirmation.points}</strong></div>
+          <div style={{ marginTop: 4 }}>Points Earned: <strong style={{ color: 'var(--lime-text)' }}>{confirmation.points}</strong></div>
         </div>
         <div className="state-actions" style={{ marginTop: 30 }}>
           <Link to="/orders" className="button button-lime">Track Order <span></span></Link>
@@ -147,7 +148,7 @@ export default function Checkout() {
           <div style={{ marginBlock: '16px 20px' }}>
             {items.map((i) => (
               <div key={i.id} className="order-line">
-                <img src={i.image || '/placeholder.svg'} alt="" onError={onImageError} />
+                <img src={i.image || PLACEHOLDER_IMAGE} alt="" onError={onImageError} />
                 <div style={{ flex: 1 }}><strong style={{ fontSize: 12 }}>{i.name}</strong><div className="muted" style={{ fontSize: 11 }}>Qty {i.quantity} × {formatCurrency(i.price)}</div></div>
                 <strong>{formatCurrency(i.price * i.quantity)}</strong>
               </div>
