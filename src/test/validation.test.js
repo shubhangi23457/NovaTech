@@ -23,6 +23,11 @@ describe('login', () => {
     expect(validateLogin({ email: 'a@b.co', password: '' })).toHaveProperty('password');
     expect(validateLogin({ email: 'a@b.co', password: 'x' })).toEqual({});
   });
+  it('validates optional CAPTCHA when enabled', () => {
+    expect(validateLogin({ email: 'a@b.co', password: 'x', useCaptcha: true, captcha: '', expectedCaptcha: 'AB23CD' })).toHaveProperty('captcha');
+    expect(validateLogin({ email: 'a@b.co', password: 'x', useCaptcha: true, captcha: 'WRONG1', expectedCaptcha: 'AB23CD' }).captcha).toMatch(/does not match/i);
+    expect(validateLogin({ email: 'a@b.co', password: 'x', useCaptcha: true, captcha: 'ab23cd', expectedCaptcha: 'AB23CD' })).toEqual({});
+  });
 });
 
 describe('address (checkout)', () => {

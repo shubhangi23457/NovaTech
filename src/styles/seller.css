@@ -66,7 +66,7 @@
 .data-table tfoot th { text-transform: none; font-size: 14px; color: var(--ink); border-top: 1px solid var(--line); border-bottom: 0; }
 .struck { text-decoration: line-through; color: var(--soft-ink); }
 .cell-product { display: flex; align-items: center; gap: 12px; }
-.cell-product img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: #ecede7; flex: none; }
+.cell-product img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; background: var(--surface); flex: none; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row-actions .button { padding: 8px 12px; font-size: 12px; }
 .button.danger { color: #c42a37; border-color: #c42a37; }

@@ -37,18 +37,25 @@ beforeEach(() => { __resetProductCache(); localStorage.clear(); });
 afterEach(() => vi.restoreAllMocks());
 
 describe('Nova chat widget', () => {
-  it('asks for a Gemini key first, checks its shape, and remembers it', async () => {
+  it('works immediately without an API key, answering product and policy questions from the store', async () => {
+    const spy = mockFetch([]);
     const user = userEvent.setup();
     const dialog = await openChat(user);
-    expect(within(dialog).getByText('Connect Google Gemini')).toBeInTheDocument();
-    await user.type(within(dialog).getByLabelText('Gemini API key'), 'abc');
-    await user.click(within(dialog).getByRole('button', { name: 'Save key' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/does not look like a gemini api key/i);
-    await user.clear(within(dialog).getByLabelText('Gemini API key'));
-    await user.type(within(dialog).getByLabelText('Gemini API key'), KEY);
-    await user.click(within(dialog).getByRole('button', { name: 'Save key' }));
-    expect(await within(dialog).findByLabelText('Message to Nova')).toBeInTheDocument();
-    expect(localStorage.getItem('novatech-gemini-key')).toContain(KEY);
+    expect(within(dialog).queryByText('Connect Google Gemini')).not.toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Message to Nova')).toBeInTheDocument();
+
+    await user.type(within(dialog).getByLabelText('Message to Nova'), 'best phone under 20000');
+    await user.click(within(dialog).getByRole('button', { name: 'Send message' }));
+
+    const productLink = await within(dialog).findByRole('link', { name: 'Alpha Phone' });
+    expect(productLink).toHaveAttribute('href', '/products/1');
+    expect(geminiCalls(spy)).toHaveLength(0);
+
+    await user.type(within(dialog).getByLabelText('Message to Nova'), 'what is the return policy?');
+    await user.click(within(dialog).getByRole('button', { name: 'Send message' }));
+    const policyLink = await within(dialog).findByRole('link', { name: 'Return & Exchange Policy' });
+    expect(policyLink).toHaveAttribute('href', '/policies?policy=returns');
+    expect(geminiCalls(spy)).toHaveLength(0);
   });
 
   it('sends the question with store context and shows the answer with a working product link', async () => {

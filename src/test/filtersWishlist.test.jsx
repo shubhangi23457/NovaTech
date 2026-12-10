@@ -18,8 +18,8 @@ describe('product filters', () => {
     mockCatalogFetch();
     renderWithProviders(<Catalog />, { route: '/search?q=phone' });
     await screen.findAllByTestId('product-card');
-    expect(screen.getByLabelText(/^Smartphones/)).toBeInTheDocument();
-    expect(screen.getByText('(1)', { selector: 'small' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Smartphones/).closest('label')).toHaveTextContent('(1)');
+    expect(screen.getByLabelText(/^Alpha/).closest('label')).toHaveTextContent('(1)');
     expect(screen.queryByLabelText(/^Laptops/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Beta/)).not.toBeInTheDocument();
   });

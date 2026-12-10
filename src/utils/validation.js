@@ -25,10 +25,18 @@ export function validatePassword(v) {
   );
 }
 
-export const validateLogin = ({ email, password }) =>
+export const validateLogin = ({ email, password, useCaptcha = false, captcha = '', expectedCaptcha = '' }) =>
   clean({
     email: first(required(email, 'Email'), isEmail(email)),
     password: required(password, 'Password'),
+    captcha: useCaptcha
+      ? first(
+        required(captcha, 'CAPTCHA code'),
+        String(captcha).trim().toUpperCase() === String(expectedCaptcha).trim().toUpperCase()
+          ? ''
+          : 'CAPTCHA code does not match. Please try again.'
+      )
+      : '',
   });
 
 export const validateRegister = ({ name, email, password, confirmPassword, acceptTerms }) =>

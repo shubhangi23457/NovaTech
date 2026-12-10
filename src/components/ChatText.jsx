@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 // Only these in-site links are ever turned into clickable links. Anything else the model writes stays plain text.
 const SAFE_LINK = /^\/(?:products(?:\/[A-Za-z0-9_-]{1,40})?|cart|wishlist|orders|account|policies(?:\?policy=[a-z]{3,12})?)$/;
-const TOKEN = /\[([^\]\n]{1,80})\]\(([^)\s]{1,120})\)|\*\*([^*\n]{1,120})\*\*/g;
+const TOKEN = /\[([^\]\n]{1,80})\]\(((?:[^()\s]|\([^()\s]*\)){1,120})\)|\*\*([^*\n]{1,120})\*\*/g;
 
 /** Splits a line into text / bold / link pieces. Pure function (tested). */
 export function parseInline(line) {

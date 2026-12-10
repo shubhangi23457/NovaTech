@@ -83,6 +83,29 @@ describe('login form', () => {
     await user.click(screen.getByRole('button', { name: /^sign in$/i }));
     await waitFor(() => expect(screen.getByText('HOME')).toBeInTheDocument());
   });
+  it('enforces and verifies CAPTCHA when the login CAPTCHA option is enabled', async () => {
+    await authService.register({ name: 'Asha Rao', email: 'a@example.com', password: 'secret123' });
+    await authService.logout();
+    const user = userEvent.setup();
+    renderWithProviders(<Tree />, { route: '/login' });
+    await user.type(await screen.findByLabelText('Email'), 'a@example.com');
+    await user.type(screen.getByLabelText('Password'), 'secret123');
+    await user.click(screen.getByLabelText(/verify with captcha/i));
+
+    const img = await screen.findByRole('img', { name: /captcha verification image/i });
+    const firstCode = img.getAttribute('data-code');
+    expect(firstCode).toHaveLength(6);
+
+    await user.type(screen.getByLabelText('Enter CAPTCHA code'), 'WRONG1');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+    expect(await screen.findByText(/captcha code does not match/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /refresh captcha/i }));
+    const nextCode = screen.getByRole('img', { name: /captcha verification image/i }).getAttribute('data-code');
+    await user.type(screen.getByLabelText('Enter CAPTCHA code'), nextCode.toLowerCase());
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+    await waitFor(() => expect(screen.getByText('HOME')).toBeInTheDocument());
+  });
 });
 
 describe('register form', () => {

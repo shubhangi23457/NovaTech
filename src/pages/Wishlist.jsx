@@ -44,7 +44,7 @@ export default function Wishlist() {
                 <h3 style={{ margin: '0 0 6px', fontSize: 16 }}><Link to={`/products/${item.id}`}>{item.name}</Link></h3>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                   <strong style={{ fontSize: 18 }}>{formatCurrency(item.price * item.quantity)}</strong>
-                  {item.oldPrice && <del style={{ color: 'var(--soft-ink)', fontSize: 12 }}>{formatCurrency(item.oldPrice)}</del>}
+                  {item.oldPrice && <del style={{ color: 'var(--soft-ink)', fontSize: 12 }}>{formatCurrency(item.oldPrice * item.quantity)}</del>}
                 </div>
               </div>
               <div className="qty-control" style={{ height: 38 }}>

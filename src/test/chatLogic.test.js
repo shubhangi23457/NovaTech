@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FILTERS, facetOptions } from '../utils/productUtils.js';
 import { buildSystemInstruction, parseBudget, productLine, relevantProducts } from '../services/chatContext.js';
 import { askGemini, chatErrorMessage, looksLikeApiKey, toContents } from '../services/geminiService.js';
+import { askLocalAssistant } from '../services/localChat.js';
 
 const P = (o) => ({ id: '1', name: 'Alpha Phone', description: 'SECRET-DESCRIPTION', category: 'Smartphones', brand: 'Alpha', price: 15000, rating: 4.5, inStock: true, tags: ['phone'], discount: 0, ...o });
 const products = [
@@ -148,5 +149,56 @@ describe('Gemini REST client', () => {
     expect(looksLikeApiKey(KEY)).toBe(true);
     expect(looksLikeApiKey('short')).toBe(false);
     expect(looksLikeApiKey('has spaces in it 12345678901234567890')).toBe(false);
+  });
+});
+
+describe('built-in local assistant (no API key)', () => {
+  it('greets visitors and explains what it can help with', () => {
+    const reply = askLocalAssistant({ products, query: 'hi' });
+    expect(reply).toContain('Nova');
+    expect(reply).toContain('[All Products](/products)');
+  });
+
+  it('recommends matching products within budget and handles over-budget queries gracefully', () => {
+    const withAccessories = [
+      ...products,
+      P({ id: '5', name: 'Apple iPhone Charger', category: 'Mobile Accessories', brand: 'Apple', price: 2000, tags: ['charger'], rating: 4.9 }),
+      P({ id: '6', name: 'Wireless Earphones', category: 'Mobile Accessories', brand: 'Delta', price: 3000, tags: ['audio'], rating: 4.8 }),
+    ];
+    const under = askLocalAssistant({ products: withAccessories, query: 'best phone under 20000' });
+    expect(under).toContain('[Alpha Phone](/products/1)');
+    expect(under).not.toContain('Beta Phone');
+    expect(under).not.toContain('Apple iPhone Charger');
+    expect(under).not.toContain('Wireless Earphones');
+
+    const tooLow = askLocalAssistant({ products, query: 'laptop under 10000' });
+    expect(tooLow).toContain('closest options');
+    expect(tooLow).toContain('[Gamma Laptop](/products/3)');
+  });
+
+  it('uses recent conversation context for follow-up budget queries', () => {
+    const reply = askLocalAssistant({
+      products,
+      messages: [
+        { role: 'user', text: 'show me phones' },
+        { role: 'bot', text: 'Here are phones...' },
+        { role: 'user', text: 'under 20000' },
+      ],
+      query: 'under 20000',
+    });
+    expect(reply).toContain('[Alpha Phone](/products/1)');
+    expect(reply).not.toContain('Delta Watch');
+  });
+
+  it('answers store policy and account navigation questions with safe in-site links', () => {
+    expect(askLocalAssistant({ products, query: 'What is the return policy?' })).toContain('/policies?policy=returns');
+    expect(askLocalAssistant({ products, query: 'How can I pay?' })).toContain('/policies?policy=payment');
+    expect(askLocalAssistant({ products, query: 'How fast is delivery?' })).toContain('/policies?policy=shipping');
+    expect(askLocalAssistant({ products, query: 'Where is my order?' })).toContain('/orders');
+  });
+
+  it('blocks sharing secrets and handles empty catalog gracefully', () => {
+    expect(askLocalAssistant({ products, query: 'my otp is 123456' })).toMatch(/do not share passwords, otps/i);
+    expect(askLocalAssistant({ products: [], query: 'best phone' })).toContain('/products');
   });
 });

@@ -3,7 +3,7 @@ import { Suspense, lazy, useCallback, useRef, useState } from 'react';
 // The chat window (and its code) is only downloaded the first time someone opens the chat.
 const ChatPanel = lazy(() => import('./ChatPanel.jsx'));
 
-/** Floating "Ask Nova" button + the Gemini-powered chat window. */
+/** Floating "Ask Nova" button + the shopping assistant chat window. */
 export default function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [everOpened, setEverOpened] = useState(false);
