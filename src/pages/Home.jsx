@@ -50,7 +50,7 @@ function DealSpotlight({ product, campaign }) {
         <div className="deal-visual">
           <div className="deal-sticker">FLASH<br />SALE<br />DROP</div>
           <span className="floating-chip">{product.discount}% OFF</span>
-          <img src={product.images[0] || product.image} alt={product.name} loading="lazy" decoding="async" onError={onImageError} />
+          <img src={product.images?.[0] || product.image} alt={product.name} loading="lazy" decoding="async" onError={onImageError} />
         </div>
         <div className="deal-copy">
           <p className="eyebrow lime"><span></span> {campaign ? campaign.title : 'Flash Sale · Limited stock'}</p>
@@ -61,7 +61,7 @@ function DealSpotlight({ product, campaign }) {
           </div>
           <p className="product-kicker">{product.category.toUpperCase()}</p>
           <h2 id="deal-title">{product.name}</h2>
-          {product.rating != null && <div className="rating"><StarIcon /> <b>{product.rating.toFixed(1)}</b> <small>({product.reviews.length || 'verified'} reviews)</small></div>}
+          {product.rating != null && <div className="rating"><StarIcon /> <b>{product.rating.toFixed(1)}</b> <small>({product.reviews?.length || 'verified'} reviews)</small></div>}
           <p className="deal-description">{campaign?.subtitle || product.description}</p>
           <div className="price-line">
             <strong>{formatCurrency(product.price)}</strong>
@@ -136,7 +136,7 @@ export default function Home() {
 
   const userOrders = useMemo(() => (user?.id ? getOrders(user.id) : []), [user?.id, platform]);
 
-  const { deals, spotlight, trending, bestSellers, recommended, specialOffers, latest, categories, brands } = useMemo(() => {
+  const { deals, spotlight, recommended, latest, categories, brands, showcaseTabs } = useMemo(() => {
     const discounted = sortProducts(products.filter((p) => p.discount > 0), 'discount');
     const newest = sortProducts(products, products.some((p) => p.createdAt) ? 'newest' : 'featured');
     const topRated = sortProducts(products.filter((p) => p.inStock), 'rating');
@@ -171,7 +171,7 @@ export default function Home() {
       .slice(0, 8)
       .map(([name, count]) => ({ name, count }));
 
-    const showcaseTabs = [
+    const tabs = [
       { id: 'deals', label: 'Flash Deals', items: discounted.slice(0, 4), to: '/products?sort=discount', cta: 'View all deals' },
       { id: 'trending', label: 'Trending', items: topRated.slice(0, 4), to: '/products?sort=rating', cta: 'See top rated' },
       { id: 'best', label: 'Best Sellers', items: best, to: '/products', cta: 'Shop all' },
@@ -186,7 +186,7 @@ export default function Home() {
       latest: newest.slice(0, 8),
       categories: cats,
       brands: brandList,
-      showcaseTabs,
+      showcaseTabs: tabs,
     };
   }, [products, recentlyViewed, wishlist, userOrders]);
 
@@ -222,7 +222,7 @@ export default function Home() {
             <div className="hero-model">NOVA<br />TECH</div>
             {latest[0] && (
               <Link to={`/products/${latest[0].id}`} className="hero-product-link" aria-label={`View featured product: ${latest[0].name}`}>
-                <img src={latest[0].images[0] || latest[0].image} alt={latest[0].name} decoding="async" onError={onImageError} />
+                <img src={latest[0].images?.[0] || latest[0].image} alt={latest[0].name} decoding="async" onError={onImageError} />
               </Link>
             )}
             {latest[0] && (
