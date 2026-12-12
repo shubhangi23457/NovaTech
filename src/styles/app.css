@@ -7,7 +7,7 @@
 .sec-nav-link.active { color: var(--lime); border-bottom-color: var(--lime); }
 main:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-html, body { overflow-x: hidden; }
+html, body { overflow-x: clip; }
 img { max-width: 100%; }
 a.top-nav-link, button.top-nav-link { cursor: pointer; }
 
@@ -291,7 +291,7 @@ button:disabled, .button:disabled { opacity: .55; cursor: not-allowed; }
 .coupon-input-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .coupon-input-row input { flex: 1; min-width: 180px; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; }
 .available-coupons { display: grid; gap: 8px; margin-top: 14px; }
-.coupon-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 6px; background: var(--paper); }
+.coupon-item { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 6px; background: var(--paper); }
 .coupon-item.ineligible { opacity: .68; }
 
 /* 6-stage order tracking (mobile-first: 3 cols on phones, 6 cols at >= 701px) */
@@ -331,8 +331,11 @@ button:disabled, .button:disabled { opacity: .55; cursor: not-allowed; }
 .notification-card p { margin: 0; font-size: 13px; }
 .notification-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-/* Featured Brands & Back to top */
-.brand-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+/* Featured Brands & Back to top (mobile-first: 2-col grid on phones) */
+.brand-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 640px) {
+  .brand-strip { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+}
 .brand-pill { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card-bg); font-size: 14px; transition: border-color .2s, transform .2s; }
 .brand-pill:hover { border-color: var(--lime); transform: translateY(-2px); }
 .brand-pill small { color: var(--soft-ink); font-size: 11px; }

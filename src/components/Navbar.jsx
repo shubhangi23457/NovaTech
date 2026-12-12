@@ -98,7 +98,7 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
               </Link>
             )}
 
-            <Link className="top-nav-link" to="/compare" aria-label={`Compare products, ${compareCount} selected`}>
+            <Link className="top-nav-link top-nav-compare" to="/compare" aria-label={`Compare products, ${compareCount} selected`}>
               <CompareIcon />
               <strong>Compare</strong>
               <b className={`count-badge ${compareCount > 0 ? 'visible' : ''}`}>{compareCount}</b>
