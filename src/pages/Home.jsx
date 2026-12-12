@@ -45,8 +45,8 @@ function DealSpotlight({ product, campaign }) {
   const t = useCountdownToMidnight();
   const saved = isInWishlist(product.id);
   return (
-    <section className="deal-section" id="deals" aria-labelledby="deal-title">
-      <div className="section-wrap deal-inner">
+    <section className="section-wrap deal-section" id="deals" aria-labelledby="deal-title">
+      <div className="deal-inner">
         <div className="deal-visual">
           <div className="deal-sticker">FLASH<br />SALE<br />DROP</div>
           <span className="floating-chip">{product.discount}% OFF</span>
@@ -220,17 +220,33 @@ export default function Home() {
           <div className="hero-status"><i></i> IN STOCK</div>
           <div className="hero-product-card">
             <div className="hero-model">NOVA<br />TECH</div>
-            {latest[0] && <img src={latest[0].images[0] || latest[0].image} alt={latest[0].name} fetchpriority="high" decoding="async" onError={onImageError} />}
-            {latest[0] && <div className="hero-price"><span>from</span><strong>{formatCurrency(latest[0].price)}</strong></div>}
+            {latest[0] && (
+              <Link to={`/products/${latest[0].id}`} className="hero-product-link" aria-label={`View featured product: ${latest[0].name}`}>
+                <img src={latest[0].images[0] || latest[0].image} alt={latest[0].name} decoding="async" onError={onImageError} />
+              </Link>
+            )}
+            {latest[0] && (
+              <div className="hero-price">
+                <span>from</span>
+                <strong>{formatCurrency(latest[0].price)}</strong>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
       <section className="announce-bar" aria-label="Current promotion">
-        <div>
-          {bannerCampaign
-            ? `${bannerCampaign.bannerText} · ${bannerCampaign.bannerText} · `
-            : 'END OF SEASON EVENT · UP TO 40% OFF · FREE EXPRESS DELIVERY · NO COST EMI AVAILABLE · '}
+        <div className="announce-track">
+          <span>
+            {bannerCampaign
+              ? `${bannerCampaign.bannerText} · ${bannerCampaign.bannerText} · `
+              : 'END OF SEASON EVENT · UP TO 40% OFF · FREE EXPRESS DELIVERY · NO COST EMI AVAILABLE · '}
+          </span>
+          <span aria-hidden="true">
+            {bannerCampaign
+              ? `${bannerCampaign.bannerText} · ${bannerCampaign.bannerText} · `
+              : 'END OF SEASON EVENT · UP TO 40% OFF · FREE EXPRESS DELIVERY · NO COST EMI AVAILABLE · '}
+          </span>
         </div>
       </section>
 

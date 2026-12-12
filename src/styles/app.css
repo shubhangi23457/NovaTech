@@ -157,6 +157,7 @@ button:disabled, .button:disabled { opacity: .55; cursor: not-allowed; }
 .home-tab { white-space: nowrap; flex-shrink: 0; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-bg); color: var(--soft-ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .18s, color .18s, border-color .18s; }
 .home-tab:hover { border-color: var(--lime); color: var(--ink); }
 .home-tab.active { background: var(--lime); border-color: var(--lime); color: #111; }
+.newsletter-form .button-lime { min-height: 42px; }
 
 .product-image .quick-view { position: absolute; left: 50%; bottom: 10px; transform: translate(-50%, 8px); padding: 6px 12px; border-radius: 999px; background: rgba(20, 21, 22, .86); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .product-card:hover .product-image .quick-view, .product-image:focus-visible .quick-view { opacity: 1; transform: translate(-50%, 0); }
