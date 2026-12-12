@@ -1,24 +1,238 @@
-// Per-user orders, addresses and rewards, kept in localStorage (demo only: there is no order backend).
+// Per-user orders, addresses and rewards, kept in localStorage, plus marketplace payment/return/notification integration.
 import { storage, userKey } from '../utils/storage.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { recordMarketplaceSale } from './sellerService.js';
+import { readPlatformData, updatePlatformData } from './platformStore.js';
+import { recordCouponUsage } from './couponService.js';
+import { pushNotification } from './notificationService.js';
+import { evaluateFraudSignals } from './fraudService.js';
 
 const today = () => new Date().toISOString().split('T')[0];
 const arr = (v) => (Array.isArray(v) ? v : []);
+
+export const ORDER_TRACKING_STAGES = [
+  'Order Confirmed',
+  'Processing',
+  'Packed',
+  'Shipped',
+  'Out for Delivery',
+  'Delivered',
+];
 
 // ---- Orders ----
 export const getOrders = (userId) => arr(storage.get(userKey(userId, 'orders'), []));
 const saveOrders = (userId, orders) => storage.set(userKey(userId, 'orders'), orders);
 
 export const createOrderId = () => `NT-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
+export const createTransactionId = () => `TXN-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
-export function addOrder(userId, order, buyer) {
-  saveOrders(userId, [order, ...getOrders(userId)]);
-  recordMarketplaceSale(order, buyer); // items sold by NovaTech sellers also appear in their dashboards
-  const points = Math.round(order.total * 0.1);
-  addRewardPoints(userId, points, `Purchase Cashback #${order.id}`);
+export function addOrder(userId, order, buyer = {}) {
+  const now = new Date();
+  const eta = order.estimatedDelivery || new Date(now.getTime() + 4 * 86400000).toISOString().split('T')[0];
+  const txnId = order.transactionId || createTransactionId();
+  const enrichedOrder = {
+    ...order,
+    status: order.status || 'Order Confirmed',
+    trackingStep: order.trackingStep || 1,
+    estimatedDelivery: eta,
+    transactionId: txnId,
+    paymentStatus: order.paymentMethod === 'Cash on Delivery' ? 'Pending' : 'Success',
+    createdAt: order.createdAt || now.toISOString(),
+    trackingHistory: Array.isArray(order.trackingHistory) && order.trackingHistory.length
+      ? order.trackingHistory
+      : [{ stage: 'Order Confirmed', note: 'Order confirmed and queued for processing.', at: now.toISOString() }],
+  };
+
+  saveOrders(userId, [enrichedOrder, ...getOrders(userId)]);
+  recordMarketplaceSale(enrichedOrder, { ...buyer, userId });
+
+  if (enrichedOrder.couponCode) recordCouponUsage(enrichedOrder.couponCode);
+
+  updatePlatformData((d) => ({
+    ...d,
+    payments: [
+      {
+        id: `pay_${Date.now().toString(36)}`,
+        transactionId: txnId,
+        orderId: enrichedOrder.id,
+        userId,
+        customerName: buyer.name || 'Customer',
+        customerEmail: buyer.email || '',
+        method: enrichedOrder.paymentMethod || 'UPI',
+        amount: Number(enrichedOrder.total || 0),
+        status: enrichedOrder.paymentStatus,
+        failureReason: '',
+        maskedRef: `${String(enrichedOrder.paymentMethod || 'UPI').slice(0, 3).toUpperCase()}-****`,
+        createdAt: now.toISOString(),
+      },
+      ...d.payments,
+    ],
+  }));
+
+  pushNotification(userId, {
+    type: 'order',
+    title: `Order ${enrichedOrder.id} confirmed`,
+    message: `Your order for ₹${Number(enrichedOrder.total || 0).toLocaleString('en-IN')} is confirmed. Estimated delivery: ${eta}.`,
+    link: '/orders',
+  });
+  pushNotification(userId, {
+    type: 'payment',
+    title: enrichedOrder.paymentMethod === 'Cash on Delivery' ? 'Cash on Delivery scheduled' : 'Payment confirmed',
+    message: `Transaction ${txnId} (${enrichedOrder.paymentMethod}) — ₹${Number(enrichedOrder.total || 0).toLocaleString('en-IN')}.`,
+    link: '/orders',
+  });
+
+  const totalUnits = arr(enrichedOrder.items).reduce((s, i) => s + Number(i.quantity || 1), 0);
+  evaluateFraudSignals({ id: userId, name: buyer.name, email: buyer.email }, {
+    orderId: enrichedOrder.id,
+    orderTotal: enrichedOrder.total,
+    totalUnits,
+  });
+
+  const points = Math.round(enrichedOrder.total * 0.1);
+  addRewardPoints(userId, points, `Purchase Cashback #${enrichedOrder.id}`);
   const unlocked = evaluateAchievements(userId);
-  return { points, unlocked };
+  return { points, unlocked, order: enrichedOrder };
+}
+
+export function recordFailedPayment(user, { amount, method, reason = 'Payment authorization declined (simulated)' }) {
+  if (!user?.id) return null;
+  const txnId = createTransactionId();
+  const entry = {
+    id: `pay_${Date.now().toString(36)}`,
+    transactionId: txnId,
+    orderId: null,
+    userId: user.id,
+    customerName: user.name || 'Customer',
+    customerEmail: user.email || '',
+    method: method || 'UPI',
+    amount: Number(amount || 0),
+    status: 'Failed',
+    failureReason: reason,
+    maskedRef: `${String(method || 'UPI').slice(0, 3).toUpperCase()}-****`,
+    createdAt: new Date().toISOString(),
+  };
+  updatePlatformData((d) => ({ ...d, payments: [entry, ...d.payments] }));
+  pushNotification(user.id, {
+    type: 'payment',
+    title: 'Payment failed',
+    message: `Payment of ₹${Number(amount || 0).toLocaleString('en-IN')} via ${method} failed (${txnId}).`,
+    link: '/checkout',
+  });
+  evaluateFraudSignals(user, { orderTotal: amount });
+  return entry;
+}
+
+export function requestOrderReturn(user, order, reason = 'Defect / Replacement') {
+  if (!user?.id || !order?.id) return null;
+  const now = new Date().toISOString();
+  const nextOrders = getOrders(user.id).map((o) => {
+    if (o.id !== order.id) return o;
+    const history = arr(o.trackingHistory);
+    return {
+      ...o,
+      returnRequested: true,
+      returnReason: reason,
+      status: 'Return Requested',
+      trackingHistory: [...history, { stage: 'Return Requested', note: `Customer requested return: ${reason}`, at: now }],
+    };
+  });
+  saveOrders(user.id, nextOrders);
+
+  const sellerItem = arr(order.items).find((i) => String(i.sellerId || i.id || '').startsWith('sp_'));
+  const ret = {
+    id: `ret_${Date.now().toString(36)}`,
+    orderId: order.id,
+    userId: user.id,
+    customerName: user.name || 'Customer',
+    customerEmail: user.email || '',
+    sellerId: sellerItem?.sellerId || '',
+    items: arr(order.items),
+    reason,
+    status: 'Requested',
+    rejectionReason: '',
+    refundAmount: Number(order.total || 0),
+    refundStatus: 'Pending',
+    createdAt: now,
+    updatedAt: now,
+  };
+  updatePlatformData((d) => ({
+    ...d,
+    returns: [ret, ...d.returns.filter((r) => r.orderId !== order.id)],
+  }));
+
+  pushNotification(user.id, {
+    type: 'return',
+    title: `Return requested for #${order.id}`,
+    message: `Return request (${reason}) submitted and pending review.`,
+    link: '/orders',
+  });
+
+  if (sellerItem?.sellerId) {
+    pushNotification(sellerItem.sellerId, {
+      type: 'return',
+      title: `New return request: #${order.id}`,
+      message: `${user.name} requested a return (${reason}).`,
+      link: '/seller/dashboard/returns',
+    });
+  }
+
+  return nextOrders;
+}
+
+export function resolveReturnRequest(returnId, { action, rejectionReason = '' }) {
+  const data = readPlatformData();
+  const ret = data.returns.find((r) => r.id === returnId);
+  if (!ret) return null;
+
+  const now = new Date().toISOString();
+  let nextStatus = ret.status;
+  let nextRefundStatus = ret.refundStatus;
+  let nextRejection = ret.rejectionReason || '';
+
+  if (action === 'approve') {
+    nextStatus = 'Approved';
+    nextRefundStatus = 'Processing';
+  } else if (action === 'reject') {
+    nextStatus = 'Rejected';
+    nextRefundStatus = 'Rejected';
+    nextRejection = rejectionReason || 'Does not meet return policy criteria.';
+  } else if (action === 'refund') {
+    nextStatus = 'Refunded';
+    nextRefundStatus = 'Refunded';
+  }
+
+  updatePlatformData((d) => ({
+    ...d,
+    returns: d.returns.map((r) => (r.id === returnId
+      ? { ...r, status: nextStatus, refundStatus: nextRefundStatus, rejectionReason: nextRejection, updatedAt: now }
+      : r)),
+    payments: nextRefundStatus === 'Refunded'
+      ? d.payments.map((p) => (p.orderId === ret.orderId && p.status === 'Success' ? { ...p, status: 'Refunded' } : p))
+      : d.payments,
+  }));
+
+  // Sync status onto customer order record
+  if (ret.userId) {
+    const orders = getOrders(ret.userId).map((o) => {
+      if (o.id !== ret.orderId) return o;
+      return {
+        ...o,
+        status: nextStatus === 'Refunded' ? 'Refunded' : nextStatus === 'Rejected' ? 'Return Rejected' : 'Return Approved',
+        returnInfo: { status: nextStatus, refundStatus: nextRefundStatus, rejectionReason: nextRejection, updatedAt: now },
+      };
+    });
+    saveOrders(ret.userId, orders);
+    pushNotification(ret.userId, {
+      type: 'return',
+      title: `Return update for #${ret.orderId}: ${nextStatus}`,
+      message: nextStatus === 'Rejected'
+        ? `Return rejected: ${nextRejection}`
+        : `Return ${nextStatus.toLowerCase()} · Refund status: ${nextRefundStatus}.`,
+      link: '/orders',
+    });
+  }
+  return true;
 }
 
 export function updateOrder(userId, orderId, patch) {

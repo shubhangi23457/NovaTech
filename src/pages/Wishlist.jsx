@@ -8,6 +8,7 @@ import { formatCurrency } from '../utils/formatCurrency.js';
 import EmptyState from '../components/EmptyState.jsx';
 import Modal from '../components/Modal.jsx';
 import { onImageError } from '../components/ProductCard.jsx';
+import { PLACEHOLDER_IMAGE } from '../utils/image.js';
 
 export default function Wishlist() {
   useDocumentTitle('Wishlist');
@@ -37,22 +38,27 @@ export default function Wishlist() {
         <div style={{ display: 'grid', gap: 16 }}>
           {items.map((item) => (
             <div key={item.id} className="wishlist-row">
-              <Link to={`/products/${item.id}`}><img src={item.image || '/placeholder.svg'} alt={item.name} onError={onImageError} /></Link>
+              <Link to={`/products/${item.id}`}><img src={item.image || PLACEHOLDER_IMAGE} alt={item.name} onError={onImageError} /></Link>
               <div style={{ flex: 1, minWidth: 160 }}>
                 <span className="eyebrow" style={{ marginBottom: 4 }}>{item.category}</span>
                 <h3 style={{ margin: '0 0 6px', fontSize: 16 }}><Link to={`/products/${item.id}`}>{item.name}</Link></h3>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                   <strong style={{ fontSize: 18 }}>{formatCurrency(item.price * item.quantity)}</strong>
-                  {item.oldPrice && <del style={{ color: 'var(--soft-ink)', fontSize: 12 }}>{formatCurrency(item.oldPrice)}</del>}
+                  {item.oldPrice && <del style={{ color: 'var(--soft-ink)', fontSize: 12 }}>{formatCurrency(item.oldPrice * item.quantity)}</del>}
                 </div>
               </div>
               <div className="qty-control" style={{ height: 38 }}>
-                <button type="button" onClick={() => setQuantity(item.id, -1)} style={{ width: 32, fontSize: 16 }} aria-label={`Decrease quantity of ${item.name}`}>−</button>
+                <button
+                  type="button"
+                  onClick={() => { if (item.quantity <= 1) showToast(`${item.name} removed from your wishlist.`); setQuantity(item.id, -1); }}
+                  style={{ width: 32, fontSize: 16 }}
+                  aria-label={item.quantity <= 1 ? `Remove ${item.name} from wishlist` : `Decrease quantity of ${item.name}`}
+                  title={item.quantity <= 1 ? 'Remove from wishlist' : 'Decrease quantity'}
+                >−</button>
                 <span style={{ width: 36 }}>{item.quantity}</span>
                 <button type="button" onClick={() => setQuantity(item.id, 1)} style={{ width: 32, fontSize: 16 }} aria-label={`Increase quantity of ${item.name}`}>+</button>
               </div>
               <button type="button" className="button button-lime" onClick={() => moveToCart(item)}>Move to Cart</button>
-              <button type="button" className="button button-outline" onClick={() => removeFromWishlist(item.id)}>Remove</button>
             </div>
           ))}
         </div>

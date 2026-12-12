@@ -1,12 +1,13 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { Outlet, Route, Routes } from 'react-router-dom';
-import { SellerProvider } from '../context/SellerContext.jsx';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Route, Routes } from 'react-router-dom';
+import RoleRoute from '../components/RoleRoute.jsx';
 import SellerLayout from '../pages/seller/SellerLayout.jsx';
 import Overview from '../pages/seller/Overview.jsx';
 import SellerProducts from '../pages/seller/SellerProducts.jsx';
 import SellerOrders from '../pages/seller/SellerOrders.jsx';
+import OrderDetail from '../pages/seller/OrderDetail.jsx';
 import SellerUsers from '../pages/seller/SellerUsers.jsx';
 import * as authService from '../services/authService.js';
 import { buildSampleData, defaultSellerData, readSellerData, writeSellerData } from '../services/sellerService.js';
@@ -14,12 +15,15 @@ import { renderWithProviders } from './utils.jsx';
 
 const Tree = () => (
   <Routes>
-    <Route path="/seller" element={<SellerProvider><Outlet /></SellerProvider>}>
+    <Route path="/seller">
       <Route path="dashboard" element={<SellerLayout />}>
         <Route index element={<Overview />} />
         <Route path="products" element={<SellerProducts />} />
         <Route path="orders" element={<SellerOrders />} />
-        <Route path="users" element={<SellerUsers />} />
+        <Route path="orders/:id" element={<OrderDetail />} />
+        <Route element={<RoleRoute role="admin" />}>
+          <Route path="users" element={<SellerUsers />} />
+        </Route>
       </Route>
     </Route>
   </Routes>
@@ -34,7 +38,12 @@ async function signInAsSeller(data) {
 }
 
 describe('seller dashboard', () => {
-  beforeEach(() => { me = null; });
+  beforeEach(() => {
+    me = null;
+    // the product form also talks to the DummyJSON demo API: never hit the real network in tests
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: 195 }) });
+  });
+  afterEach(() => vi.restoreAllMocks());
 
   it('asks visitors without a seller account to register first', async () => {
     renderWithProviders(<Tree />, { route: '/seller/dashboard' });
@@ -131,5 +140,75 @@ describe('seller dashboard', () => {
     await user.click(await screen.findByRole('button', { name: 'Suspend Apex Electronics Ltd' }));
     expect(readSellerData().sellers.find((s) => s.userId === 'demo_seller_1').status).toBe('Suspended');
     expect(screen.getByRole('button', { name: 'Reactivate Apex Electronics Ltd' })).toBeInTheDocument();
+  });
+
+  it('shows one order in detail (dynamic route) and handles unknown ids', async () => {
+    await signInAsSeller((id) => ({
+      products: [],
+      orders: [{ id: 'NT-T9', sellerId: id, customerName: 'Asha', customerEmail: 'asha@example.com', date: '2026-12-01', items: [{ productId: 'sp_1', name: 'Phone', price: 100, quantity: 2 }], total: 200, status: 'Shipped', payment: 'UPI' }],
+    }));
+    const { unmount } = renderWithProviders(<Tree />, { route: '/seller/dashboard/orders/NT-T9' });
+    expect(await screen.findByRole('heading', { name: 'Order NT-T9' })).toBeInTheDocument();
+    expect(screen.getByText('Phone')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Order progress' })).toBeInTheDocument();
+    unmount();
+    renderWithProviders(<Tree />, { route: '/seller/dashboard/orders/NOPE' });
+    expect(await screen.findByText('Order not found')).toBeInTheDocument();
+  });
+
+  it('exports the filtered orders to CSV', async () => {
+    await signInAsSeller((id) => buildSampleData(id, new Date()));
+    const create = vi.fn(() => 'blob:test');
+    URL.createObjectURL = create;
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {}); // jsdom cannot really download
+    const user = userEvent.setup();
+    renderWithProviders(<Tree />, { route: '/seller/dashboard/orders' });
+    await user.click(await screen.findByRole('button', { name: /export csv/i }));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create.mock.calls[0][0]).toBeInstanceOf(Blob);
+  });
+
+  it('lets only admins open the Users page', async () => {
+    await authService.register({ name: 'First Admin', email: 'admin@example.com', password: 'Passw0rd1' }); // first account = admin
+    await signInAsSeller(() => ({ products: [], orders: [] })); // second account signs in
+    renderWithProviders(<Tree />, { route: '/seller/dashboard/users' });
+    expect(await screen.findByText('Admins only')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Users & sellers' })).not.toBeInTheDocument();
+  });
+
+  it('filters the charts by a custom date range and rejects a backwards range', async () => {
+    await signInAsSeller((id) => buildSampleData(id, new Date()));
+    const user = userEvent.setup();
+    renderWithProviders(<Tree />, { route: '/seller/dashboard' });
+    await user.selectOptions(await screen.findByLabelText('Chart period'), 'custom');
+    fireEvent.change(screen.getByLabelText('Chart start date'), { target: { value: '2026-02-01' } });
+    fireEvent.change(screen.getByLabelText('Chart end date'), { target: { value: '2026-01-01' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/start date must be on or before the end date/i);
+    expect(screen.getByTestId('revenue-chart')).toBeInTheDocument(); // still drawn (falls back to 6 months)
+  });
+
+  it('warns about low stock and lists what to restock', async () => {
+    await signInAsSeller((id) => ({
+      products: [{ id: 'sp_low', sellerId: id, name: 'Nearly Gone Phone', category: 'Smartphones', price: 10, stock: 2, createdAt: '2026-01-01T00:00:00.000Z' }],
+      orders: [],
+    }));
+    renderWithProviders(<Tree />, { route: '/seller/dashboard' });
+    expect(await screen.findByRole('heading', { name: 'Needs restocking' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/stock alert: 1 low, 0 out of stock/i));
+  });
+
+  it('sends a new product to the demo API and shows the result', async () => {
+    await signInAsSeller(() => ({ products: [], orders: [] }));
+    const user = userEvent.setup();
+    renderWithProviders(<Tree />, { route: '/seller/dashboard/products?add=1' });
+    await user.type(await screen.findByLabelText('Product name'), 'Synced Phone');
+    await user.selectOptions(screen.getByLabelText('Category'), 'Smartphones');
+    await user.type(screen.getByLabelText('Price (₹)'), '999');
+    await user.type(screen.getByLabelText('Stock units'), '10');
+    await user.click(screen.getByRole('button', { name: 'Add product' }));
+    await waitFor(() => expect(within(screen.getByTestId('products-table')).getByText('Synced')).toBeInTheDocument());
+    expect(globalThis.fetch).toHaveBeenCalledWith(expect.stringMatching(/\/products\/add$/), expect.objectContaining({ method: 'POST' }));
+    expect(readSellerData().products[0].sync).toMatchObject({ status: 'synced', apiId: 195 });
   });
 });

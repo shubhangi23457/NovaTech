@@ -18,10 +18,15 @@ describe('registration', () => {
 });
 
 describe('login', () => {
-  it('validates email and password presence', () => {
+  it('validates email, password, and mandatory CAPTCHA presence', () => {
     expect(validateLogin({ email: '', password: '' })).toHaveProperty('email');
     expect(validateLogin({ email: 'a@b.co', password: '' })).toHaveProperty('password');
-    expect(validateLogin({ email: 'a@b.co', password: 'x' })).toEqual({});
+    expect(validateLogin({ email: 'a@b.co', password: 'x' })).toHaveProperty('captcha');
+  });
+  it('validates CAPTCHA code match case-insensitively', () => {
+    expect(validateLogin({ email: 'a@b.co', password: 'x', captcha: '', expectedCaptcha: 'AB23CD' })).toHaveProperty('captcha');
+    expect(validateLogin({ email: 'a@b.co', password: 'x', captcha: 'WRONG1', expectedCaptcha: 'AB23CD' }).captcha).toMatch(/does not match/i);
+    expect(validateLogin({ email: 'a@b.co', password: 'x', captcha: 'ab23cd', expectedCaptcha: 'AB23CD' })).toEqual({});
   });
 });
 

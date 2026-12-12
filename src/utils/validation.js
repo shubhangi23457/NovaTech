@@ -25,10 +25,16 @@ export function validatePassword(v) {
   );
 }
 
-export const validateLogin = ({ email, password }) =>
+export const validateLogin = ({ email, password, captcha = '', expectedCaptcha = '' }) =>
   clean({
     email: first(required(email, 'Email'), isEmail(email)),
     password: required(password, 'Password'),
+    captcha: first(
+      required(captcha, 'CAPTCHA code'),
+      expectedCaptcha && String(captcha).trim().toUpperCase() === String(expectedCaptcha).trim().toUpperCase()
+        ? ''
+        : 'CAPTCHA code does not match. Please try again.'
+    ),
   });
 
 export const validateRegister = ({ name, email, password, confirmPassword, acceptTerms }) =>
@@ -83,10 +89,13 @@ export function validateListing({ name, category, price, stock }) {
   });
 }
 
-export function validateProduct({ name, category, price, stock, description, brand }) {
+export function validateProduct({ name, category, price, stock, costPrice, description, brand }) {
   return {
     ...validateListing({ name, category, price, stock }),
     ...clean({
+      costPrice: costPrice !== undefined && costPrice !== '' && costPrice !== null
+        ? (Number.isFinite(Number(costPrice)) && Number(costPrice) >= 0 ? '' : 'Cost price must be 0 or more.')
+        : '',
       description: maxLen(description, 500, 'Description'),
       brand: maxLen(brand, 60, 'Brand'),
     }),

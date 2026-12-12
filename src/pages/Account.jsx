@@ -6,10 +6,14 @@ import { useTheme } from '../hooks/useTheme.js';
 import { useWishlist } from '../hooks/useWishlist.js';
 import { useStoredState } from '../hooks/useStoredState.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
-import { getRewards } from '../services/accountService.js';
+import { getRewards, requestOrderReturn } from '../services/accountService.js';
+import { getUserPriceAlerts, removePriceAlert } from '../services/priceHistoryService.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { userKey } from '../utils/storage.js';
+import { formatCurrency } from '../utils/formatCurrency.js';
 import { validateAddress, validateProfile } from '../utils/validation.js';
+import { useRecentlyViewed } from '../hooks/useRecentlyViewed.js';
+import { useNotifications } from '../hooks/useNotifications.js';
 import FormInput from '../components/FormInput.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import OrderCard from '../components/OrderCard.jsx';
@@ -19,6 +23,7 @@ import AddressForm, { EMPTY_ADDRESS, formatAddress } from '../components/Address
 
 const TABS = [
   ['profile', 'Profile'], ['orders', 'Orders & Tracking'], ['returns', 'Returns & Refund'],
+  ['recent', 'Recently Viewed'], ['alerts', 'Price Alerts & Notices'],
   ['wishlist', 'Saved Wishlist'], ['rewards', 'Rewards & Badges'], ['addresses', 'Saved Addresses'], ['preferences', 'Preferences'],
 ];
 const asArray = (v) => (Array.isArray(v) ? v : []);
@@ -89,7 +94,7 @@ function RewardsTab({ userId }) {
           return (
             <div key={a.id} className={`achievement-badge ${on ? 'unlocked' : 'locked'}`}>
               <div className="icon">{a.icon}</div><strong>{a.name}</strong><p>{a.desc}</p>
-              <span style={{ font: '700 10px var(--mono)', color: 'var(--lime)' }}>{on ? 'Unlocked ✓' : `Locked (+${a.points} pts)`}</span>
+              <span style={{ font: '700 10px var(--mono)', color: 'var(--lime-text)' }}>{on ? 'Unlocked ✓' : `Locked (+${a.points} pts)`}</span>
             </div>
           );
         })}
@@ -183,6 +188,47 @@ function PreferencesTab({ userId }) {
   );
 }
 
+function RecentTab() {
+  const { items } = useRecentlyViewed();
+  if (!items.length) return <EmptyState title="No recently viewed products" message="Products you browse will appear here automatically." />;
+  return (
+    <>
+      <h3>Recently Viewed Products</h3>
+      <p className="muted" style={{ marginBottom: 16 }}>Pick up right where you left off.</p>
+      <ProductGrid products={items.slice(0, 8)} />
+    </>
+  );
+}
+
+function AlertsTab({ userId }) {
+  const { unreadCount } = useNotifications();
+  const { showToast } = useToast();
+  const [alerts, setAlerts] = useState(() => getUserPriceAlerts(userId));
+  return (
+    <>
+      <h3>Price Alerts &amp; Notifications</h3>
+      <p className="muted" style={{ marginBottom: 16 }}>
+        You have <strong>{unreadCount}</strong> unread notifications. <Link to="/notifications" className="link-button">Open Notification Center</Link>
+      </p>
+      {alerts.length === 0 ? (
+        <p className="empty-panel">No active price alerts. Set a target price on any product page to track drops.</p>
+      ) : (
+        <div style={{ display: 'grid', gap: 12 }}>
+          {alerts.map((a) => (
+            <div key={a.id} className="address-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div>
+                <Link to={`/products/${a.productId}`}><strong>{a.productName}</strong></Link>
+                <div className="muted" style={{ fontSize: 12 }}>Alert when price ≤ {formatCurrency(a.targetPrice)}</div>
+              </div>
+              <button type="button" className="link-button" onClick={() => { removePriceAlert(userId, a.productId); setAlerts(getUserPriceAlerts(userId)); showToast('Alert removed.'); }}>Remove</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function Account() {
   useDocumentTitle('My account');
   const { user, logout } = useAuth();
@@ -192,8 +238,11 @@ export default function Account() {
   const [tab, setTab] = useState('profile');
   const [orders, setOrders] = useStoredState(userKey(user.id, 'orders'), [], asArray);
 
-  const requestReturn = (id) => {
-    setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, returnRequested: true, returnReason: 'Defect or size change', status: 'Return Requested' } : o)));
+  const requestReturn = (id, reason = 'Defect / Replacement') => {
+    const order = orders.find((o) => o.id === id);
+    if (!order) return;
+    const next = requestOrderReturn(user, order, reason);
+    if (next) setOrders(next);
     showToast(`Return request (demo) submitted for Order #${id}. Pickup scheduled.`);
   };
   const handleLogout = async () => { await logout(); showToast('Logged out.'); navigate('/'); };
@@ -212,6 +261,8 @@ export default function Account() {
           {tab === 'profile' && <ProfileTab />}
           {tab === 'orders' && <OrdersTab orders={orders} />}
           {tab === 'returns' && <OrdersTab orders={orders} onReturn={requestReturn} returnsMode />}
+          {tab === 'recent' && <RecentTab />}
+          {tab === 'alerts' && <AlertsTab userId={user.id} />}
           {tab === 'wishlist' && (
             <>
               <h3>Saved Wishlist</h3>

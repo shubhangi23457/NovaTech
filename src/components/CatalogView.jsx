@@ -1,8 +1,12 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useProducts } from '../hooks/useProducts.js';
 import { useCatalogFilters } from '../hooks/useCatalogFilters.js';
+import { useInfiniteScroll } from '../hooks/useInfiniteScroll.js';
+import { useStoredState } from '../hooks/useStoredState.js';
+import { useMediaQuery } from '../hooks/useMediaQuery.js';
 import { activeFilterChips, applyCatalogQuery, removeChip } from '../utils/productUtils.js';
+import { FilterIcon } from './Icons.jsx';
 import SearchBar from './SearchBar.jsx';
 import FilterSidebar from './FilterSidebar.jsx';
 import SortDropdown from './SortDropdown.jsx';
@@ -22,8 +26,22 @@ export default function CatalogView({ heading, eyebrow }) {
   const results = useMemo(() => applyCatalogQuery(products, filters), [products, filters]);
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const page = Math.min(filters.page, totalPages);
-  const visible = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const [viewMode, setViewMode] = useStoredState('novatech-catalog-view', 'pages', (v) => (v === 'scroll' ? 'scroll' : 'pages'));
+  const infinite = viewMode === 'scroll';
+  const [shown, setShown] = useState(PAGE_SIZE); // how many products "infinite scroll" has revealed so far
+  useEffect(() => setShown(PAGE_SIZE), [results]); // a new search/filter starts again from the top
+  const hasMore = infinite && shown < results.length;
+  const loadMore = useCallback(() => setShown((n) => n + PAGE_SIZE), []);
+  const sentinelRef = useInfiniteScroll({ enabled: infinite && !loading && !error, hasMore, onLoadMore: loadMore });
+  const visible = infinite ? results.slice(0, shown) : results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const chips = activeFilterChips(filters);
+
+  // Filter panel: open by default on wide screens, closed (a drawer) on phones. It can always be closed again.
+  const isWide = useMediaQuery('(min-width: 1024px)');
+  const [filtersOpen, setFiltersOpen] = useState(isWide);
+  useEffect(() => setFiltersOpen(isWide), [isWide]);
+  const toggleRef = useRef(null);
+  const closeFilters = useCallback(() => { setFiltersOpen(false); toggleRef.current?.focus(); }, []);
   const onSearch = useCallback((q) => update({ q }), [update]);
 
   return (
@@ -43,16 +61,29 @@ export default function CatalogView({ heading, eyebrow }) {
       {error ? (
         <ErrorMessage title="We couldn’t load the products" message={error.message} onRetry={refetch} />
       ) : (
-        <div className="search-page-layout">
+        <div className={`search-page-layout ${filtersOpen ? '' : 'filters-closed'}`}>
           {loading ? (
             <aside className="search-sidebar" aria-hidden="true"><div className="skeleton skeleton-side" /></aside>
           ) : (
-            <FilterSidebar products={products} filters={filters} onChange={update} onClear={clearAll} />
+            <FilterSidebar
+              products={products} filters={filters} onChange={update} onClear={clearAll}
+              open={filtersOpen} onClose={closeFilters} modal={!isWide} resultCount={results.length} activeCount={chips.length}
+            />
           )}
 
           <div className="search-results-area">
             <div className="search-results-topbar">
+              {!loading && (
+                <button type="button" ref={toggleRef} className="filters-toggle" onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen} aria-controls="catalog-filters">
+                  <FilterIcon /> {isWide ? (filtersOpen ? 'Hide filters' : 'Show filters') : 'Filters'}
+                  {chips.length > 0 && <span className="filters-count" aria-label={`${chips.length} active`}>{chips.length}</span>}
+                </button>
+              )}
               <SortDropdown value={filters.sort} onChange={(sort) => update({ sort })} products={products} />
+              <div className="view-toggle" role="group" aria-label="How to browse results">
+                <button type="button" className={infinite ? '' : 'active'} aria-pressed={!infinite} onClick={() => setViewMode('pages')}>Pages</button>
+                <button type="button" className={infinite ? 'active' : ''} aria-pressed={infinite} onClick={() => setViewMode('scroll')}>Infinite scroll</button>
+              </div>
             </div>
 
             {chips.length > 0 && (
@@ -79,7 +110,16 @@ export default function CatalogView({ heading, eyebrow }) {
             ) : (
               <>
                 <ProductGrid products={visible} className="product-grid catalog-grid" />
-                <Pagination page={page} totalPages={totalPages} onChange={(p) => { update({ page: p }, { keepPage: true, replace: false }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+                {infinite ? (
+                  <div className="load-more">
+                    <div ref={sentinelRef} aria-hidden="true" />
+                    {hasMore
+                      ? <button type="button" className="button button-outline" onClick={loadMore}>Load more products</button>
+                      : <p className="muted" role="status">You have seen all {results.length} products.</p>}
+                  </div>
+                ) : (
+                  <Pagination page={page} totalPages={totalPages} onChange={(p) => { update({ page: p }, { keepPage: true, replace: false }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+                )}
               </>
             )}
           </div>

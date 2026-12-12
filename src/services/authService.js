@@ -47,7 +47,21 @@ const readUsers = () => {
 };
 const writeUsers = (users) => storage.set(USERS_KEY, users);
 const normEmail = (e) => String(e || '').trim().toLowerCase();
-const publicUser = ({ id, name, email, phone, createdAt }) => ({ id, name, email, phone: phone || '', createdAt });
+const adminEmails = () => String(import.meta.env?.VITE_ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+
+/**
+ * Who is an admin? (UI-level only: there is no server to enforce it.)
+ *  1. emails listed in VITE_ADMIN_EMAILS, if any are configured;
+ *  2. otherwise the first account created in this browser (demo bootstrap).
+ */
+export function roleOf(user, users) {
+  const configured = adminEmails();
+  if (configured.length) return configured.includes(user.email) ? 'admin' : 'user';
+  const first = [...users].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))[0];
+  return first && first.id === user.id ? 'admin' : 'user';
+}
+
+const publicUser = (u, users) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone || '', createdAt: u.createdAt, role: roleOf(u, users) });
 
 function startSession(userId) {
   storage.set(SESSION_KEY, { userId, token: randomHex(16), expiresAt: Date.now() + SESSION_MS });
@@ -68,20 +82,22 @@ export async function register({ name, email, password }) {
     hash: await hashPassword(password, salt),
     createdAt: new Date().toISOString(),
   };
-  writeUsers([...users, user]);
+  const all = [...users, user];
+  writeUsers(all);
   startSession(user.id);
-  return publicUser(user);
+  return publicUser(user, all);
 }
 
 export async function login({ email, password }) {
   await wait();
-  const user = readUsers().find((u) => u.email === normEmail(email));
+  const users = readUsers();
+  const user = users.find((u) => u.email === normEmail(email));
   // Same message for unknown email and wrong password (don't reveal which accounts exist).
   const invalid = new AuthError('Invalid email or password.');
   if (!user) throw invalid;
   if ((await hashPassword(password, user.salt)) !== user.hash) throw invalid;
   startSession(user.id);
-  return publicUser(user);
+  return publicUser(user, users);
 }
 
 export async function logout() {
@@ -94,15 +110,17 @@ export async function getCurrentUser() {
     if (session) storage.remove(SESSION_KEY);
     return null;
   }
-  const user = readUsers().find((u) => u.id === session.userId);
+  const users = readUsers();
+  const user = users.find((u) => u.id === session.userId);
   if (!user) { storage.remove(SESSION_KEY); return null; }
-  return publicUser(user);
+  return publicUser(user, users);
 }
 
 /** All registered accounts (public fields only: never the password hash or salt). */
 export async function listUsers() {
   await wait();
-  return readUsers().map(publicUser).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const users = readUsers();
+  return users.map((u) => publicUser(u, users)).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
 export async function updateProfile(userId, { name, email, phone }) {
@@ -114,5 +132,5 @@ export async function updateProfile(userId, { name, email, phone }) {
   if (users.some((u) => u.email === e && u.id !== userId)) throw new AuthError('That email is used by another account.', 'email');
   users[idx] = { ...users[idx], name: String(name).trim(), email: e, phone: String(phone || '').trim() };
   writeUsers(users);
-  return publicUser(users[idx]);
+  return publicUser(users[idx], users);
 }

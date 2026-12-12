@@ -47,8 +47,13 @@ export function WishlistProvider({ children }) {
     return !exists; // true = added, false = removed
   }, [items, addToWishlist, setItems]);
 
+  // Changes a quantity by `delta` (max 10). Going below 1 (pressing "−" at 1) removes the product.
   const setQuantity = useCallback((id, delta) => {
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, quantity: Math.min(10, Math.max(1, i.quantity + delta)) } : i)));
+    setItems((prev) => prev.flatMap((i) => {
+      if (i.id !== id) return [i];
+      const next = i.quantity + delta;
+      return next < 1 ? [] : [{ ...i, quantity: Math.min(10, next) }];
+    }));
   }, [setItems]);
 
   const clearWishlist = useCallback(() => setItems([]), [setItems]);

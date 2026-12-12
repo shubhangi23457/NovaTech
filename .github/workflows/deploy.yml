@@ -34,6 +34,9 @@ jobs:
 
       - name: Build React application
         run: npm run build
+        env:
+          # GitHub Pages serves a project site from /<repo-name>/
+          VITE_BASE: /${{ github.event.repository.name }}/
 
       - name: Upload production build
         uses: actions/upload-pages-artifact@v3

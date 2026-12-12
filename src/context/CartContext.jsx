@@ -12,7 +12,19 @@ const clampQty = (q) => Math.min(MAX_QTY, Math.max(1, Math.floor(Number(q) || 1)
 export const sanitizeCart = (raw) =>
   (Array.isArray(raw) ? raw : [])
     .filter((i) => i && typeof i.id === 'string' && typeof i.name === 'string' && Number.isFinite(i.price) && i.price > 0 && Number(i.quantity) > 0)
-    .map((i) => ({ id: i.id, name: i.name, price: i.price, image: i.image || '', category: i.category || '', discount: i.discount || 0, quantity: clampQty(i.quantity) }));
+    .map((i) => ({
+      id: i.id,
+      productId: i.productId || i.id,
+      variantId: i.variantId || '',
+      variantLabel: i.variantLabel || '',
+      sellerId: i.sellerId || '',
+      name: i.name,
+      price: i.price,
+      image: i.image || '',
+      category: i.category || '',
+      discount: i.discount || 0,
+      quantity: clampQty(i.quantity),
+    }));
 
 export function mergeCarts(base, extra) {
   const map = new Map(base.map((i) => [i.id, { ...i }]));
@@ -40,12 +52,30 @@ export function CartProvider({ children }) {
     }
   }, [userId, setItems]);
 
-  const addToCart = useCallback((product, quantity = 1) => {
-    if (!product || typeof product.id !== 'string' || !Number.isFinite(product.price) || product.price <= 0) {
+  const addToCart = useCallback((product, quantity = 1, variant = null) => {
+    const unitPrice = variant && Number(variant.price) > 0 ? Number(variant.price) : product?.price;
+    if (!product || typeof product.id !== 'string' || !Number.isFinite(unitPrice) || unitPrice <= 0) {
       return { ok: false, reason: 'invalid' };
     }
-    if (product.inStock === false) return { ok: false, reason: 'out-of-stock' };
-    const line = { id: product.id, name: product.name, price: product.price, image: product.image || '', category: product.category || '', discount: product.discount || 0, quantity: clampQty(quantity) };
+    const available = variant ? Number(variant.stock) > 0 : product.inStock !== false;
+    if (!available) return { ok: false, reason: 'out-of-stock' };
+    const lineId = variant?.id ? `${product.id}__${variant.id}` : product.id;
+    const variantLabel = variant
+      ? [variant.color, variant.ram, variant.storage, variant.size].filter(Boolean).join(' · ')
+      : '';
+    const line = {
+      id: lineId,
+      productId: product.id,
+      variantId: variant?.id || '',
+      variantLabel,
+      sellerId: product.sellerId || '',
+      name: variantLabel ? `${product.name} (${variantLabel})` : product.name,
+      price: unitPrice,
+      image: variant?.image || product.image || '',
+      category: product.category || '',
+      discount: product.discount || 0,
+      quantity: clampQty(quantity),
+    };
     setItems((prev) => mergeCarts(prev, [line]));
     return { ok: true };
   }, [setItems]);

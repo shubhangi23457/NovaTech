@@ -22,7 +22,8 @@ function ApplicationForm({ user }) {
     const errs = validateSeller(values);
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    registerSeller({ business: values.business.trim(), contact: values.contact.trim(), email: values.email.trim(), phone: values.phone.trim(), category: values.category, withSample });
+    const saved = registerSeller({ business: values.business.trim(), contact: values.contact.trim(), email: values.email.trim(), phone: values.phone.trim(), category: values.category, withSample });
+    if (!saved) { showToast('Could not save your seller account: browser storage is full.'); return; }
     showToast(`Welcome, ${values.business.trim()}! Your seller account is ready.`);
     navigate('/seller/dashboard');
   };
@@ -92,7 +93,7 @@ export default function SellerLanding() {
             {[['Photograph and list in a minute', 'Use your phone or laptop camera to capture the product, set a price and stock, and it is live in the shop.'],
               ['Track everything in one dashboard', 'Revenue, orders, customers and stock with charts, plus order status updates and cancellations.'],
               ['Low commission rates', 'Keep more of your profits with transparent, seller-friendly fee structures.']].map(([t, d]) => (
-              <div key={t} className="box"><strong style={{ color: 'var(--lime)', fontSize: 18 }}>{t}</strong><p className="muted" style={{ margin: '6px 0 0', fontSize: 12 }}>{d}</p></div>
+              <div key={t} className="box"><strong style={{ color: 'var(--lime-text)', fontSize: 18 }}>{t}</strong><p className="muted" style={{ margin: '6px 0 0', fontSize: 12 }}>{d}</p></div>
             ))}
           </div>
         </div>
