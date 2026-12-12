@@ -140,7 +140,6 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
           <NavLink className={secClass} to="/compare">Compare{compareCount > 0 ? ` (${compareCount})` : ''}</NavLink>
           <NavLink className={secClass} to="/orders">Returns &amp; Orders</NavLink>
           <NavLink className={secClass} to="/seller">Sell Your Product</NavLink>
-          {user?.role === 'admin' && <NavLink className={secClass} to="/admin">Admin</NavLink>}
         </div>
       </nav>
     </header>

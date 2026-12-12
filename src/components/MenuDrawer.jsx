@@ -32,7 +32,6 @@ export default function MenuDrawer({ open, onClose }) {
               <Link to="/account" onClick={onClose}>My account</Link>
               <Link to="/notifications" onClick={onClose}>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</Link>
               <Link to="/orders" onClick={onClose}>Returns &amp; orders</Link>
-              {user?.role === 'admin' && <Link to="/admin" onClick={onClose}>Admin dashboard</Link>}
               <button type="button" className="link-button" onClick={() => { logout(); onClose(); }}>Logout</button>
             </>
           ) : (

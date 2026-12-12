@@ -21,14 +21,12 @@ import Compare from '../pages/Compare.jsx';
 import Notifications from '../pages/Notifications.jsx';
 import Checkout from '../pages/Checkout.jsx';
 import Orders from '../pages/Orders.jsx';
-import AdminDashboard from '../pages/admin/AdminDashboard.jsx';
 import SellerInventory from '../pages/seller/SellerInventory.jsx';
 import SellerReturns from '../pages/seller/SellerReturns.jsx';
 import SellerProfit from '../pages/seller/SellerProfit.jsx';
 import SellerLayout from '../pages/seller/SellerLayout.jsx';
 import ProductForm from '../components/seller/ProductForm.jsx';
 import ProtectedRoute from '../components/ProtectedRoute.jsx';
-import RoleRoute from '../components/RoleRoute.jsx';
 import { normalizeProduct } from '../services/productService.js';
 import { rawProducts } from './fixtures.js';
 import { renderWithProviders } from './utils.jsx';
@@ -274,7 +272,7 @@ describe('AI Recommendations & Upgraded Ask Nova', () => {
   });
 });
 
-describe('Seller Upgrades, Admin Dashboard, and Report Exports', () => {
+describe('Seller Upgrades and Report Exports', () => {
   it('evaluates scheduled discounts, profit calculator, inventory logs, and return resolution', async () => {
     const u = await authService.register({ name: 'Seller One', email: 's@example.com', password: 'Passw0rd1' });
     const sellerProd = { id: 'sp_1', sellerId: u.id, name: 'Pro Laptop', category: 'Laptops', price: 50000, costPrice: 38000, stock: 10, createdAt: '2026-12-01T00:00:00.000Z' };
@@ -325,34 +323,8 @@ describe('Seller Upgrades, Admin Dashboard, and Report Exports', () => {
     expect(await screen.findByTestId('inventory-logs-table')).toBeInTheDocument();
   });
 
-  it('renders Admin Dashboard analytics, fraud monitor, payments, campaigns, and exports PDF/XLSX/CSV', async () => {
-    const admin = await authService.register({ name: 'Admin User', email: 'admin@example.com', password: 'Passw0rd1' });
-    // Trigger 2 failed payments to flag fraud monitor
-    const { recordFailedPayment } = await import('../services/accountService.js');
-    recordFailedPayment(admin, { amount: 5000, method: 'UPI' });
-    recordFailedPayment(admin, { amount: 5000, method: 'UPI' });
-
-    const user = userEvent.setup();
-    renderWithProviders(
-      <Routes>
-        <Route element={<ProtectedRoute />}>
-          <Route element={<RoleRoute role="admin" />}>
-            <Route path="/admin" element={<AdminDashboard />} />
-          </Route>
-        </Route>
-      </Routes>,
-      { route: '/admin' }
-    );
-
-    expect(await screen.findByRole('heading', { name: /platform operations & analytics/i })).toBeInTheDocument();
-    expect(await screen.findByTestId('admin-customers-table')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: /fraud & activity monitor/i }));
-    expect(await screen.findByTestId('admin-fraud-table')).toBeInTheDocument();
-    expect(screen.getByText('REPEATED_FAILED_PAYMENTS')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: /payments & refunds/i }));
-    expect(await screen.findByTestId('admin-payments-table')).toBeInTheDocument();
+  it('generates customer reports and exports PDF, XLSX, and CSV', async () => {
+    await authService.register({ name: 'Test User', email: 'report@example.com', password: 'Passw0rd1' });
 
     // Verify browser export generators produce valid PDF, XLSX (PK zip), and CSV
     const report = generateReport('customers');

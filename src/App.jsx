@@ -41,7 +41,6 @@ const SellerInventory = lazy(() => import('./pages/seller/SellerInventory.jsx'))
 const SellerReturns = lazy(() => import('./pages/seller/SellerReturns.jsx'));
 const SellerProfit = lazy(() => import('./pages/seller/SellerProfit.jsx'));
 const SellerUsers = lazy(() => import('./pages/seller/SellerUsers.jsx'));
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'));
 
 export default function App() {
   const location = useLocation();
@@ -87,9 +86,6 @@ export default function App() {
                             <Route path="account" element={<Account />} />
                             <Route path="orders" element={<Orders />} />
                             <Route path="notifications" element={<Notifications />} />
-                            <Route element={<RoleRoute role="admin" />}>
-                              <Route path="admin" element={<AdminDashboard />} />
-                            </Route>
                           </Route>
                           <Route path="404" element={<NotFound />} />
                           <Route path="*" element={<NotFound />} />
