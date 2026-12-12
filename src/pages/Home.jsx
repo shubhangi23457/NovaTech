@@ -19,7 +19,7 @@ import ProductGrid from '../components/ProductGrid.jsx';
 import ProductSkeleton from '../components/ProductSkeleton.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import FormInput from '../components/FormInput.jsx';
-import { HeartIcon, StarIcon } from '../components/Icons.jsx';
+import { CreditCardIcon, HeartIcon, RotateCcwIcon, ShieldCheckIcon, StarIcon, TruckIcon } from '../components/Icons.jsx';
 import { onImageError } from '../components/ProductCard.jsx';
 
 function useCountdownToMidnight() {
@@ -124,6 +124,7 @@ export default function Home() {
   const { items: recentlyViewed } = useRecentlyViewed();
   const { data: platform } = usePlatformData();
   const countdown = useCountdownToMidnight();
+  const [showcaseTab, setShowcaseTab] = useState('deals');
 
   const activeCampaigns = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -170,18 +171,27 @@ export default function Home() {
       .slice(0, 8)
       .map(([name, count]) => ({ name, count }));
 
+    const showcaseTabs = [
+      { id: 'deals', label: 'Flash Deals', items: discounted.slice(0, 4), to: '/products?sort=discount', cta: 'View all deals' },
+      { id: 'trending', label: 'Trending', items: topRated.slice(0, 4), to: '/products?sort=rating', cta: 'See top rated' },
+      { id: 'best', label: 'Best Sellers', items: best, to: '/products', cta: 'Shop all' },
+      { id: 'offers', label: 'Special Offers', items: discounted.filter((p) => p.discount >= 12 || p.activeOffer).slice(0, 4), to: '/products?sort=discount', cta: 'All offers' },
+      { id: 'latest', label: 'New Arrivals', items: newest.slice(0, 8), to: '/products', cta: 'Browse all' },
+    ].filter((t) => t.items.length > 0);
+
     return {
       deals: discounted.slice(0, 4),
       spotlight: discounted[0],
-      trending: topRated.slice(0, 4),
-      bestSellers: best,
       recommended: recs,
-      specialOffers: discounted.filter((p) => p.discount >= 12 || p.activeOffer).slice(0, 4),
       latest: newest.slice(0, 8),
       categories: cats,
       brands: brandList,
+      showcaseTabs,
     };
   }, [products, recentlyViewed, wishlist, userOrders]);
+
+  const activeShowcase = showcaseTabs.find((t) => t.id === showcaseTab) || showcaseTabs[0];
+  const hasPersonalHistory = recentlyViewed.length > 0 || wishlist.length > 0 || userOrders.length > 0;
 
   return (
     <>
@@ -244,38 +254,35 @@ export default function Home() {
             <div className="section-heading">
               <div>
                 <p className="eyebrow"><span></span> Flash Sale · Ends in {pad(countdown.h)}:{pad(countdown.m)}:{pad(countdown.s)}</p>
-                <h2 id="offers-title">{flashCampaign ? flashCampaign.title : 'Flash Sale & Limited Drops'}</h2>
+                <h2 id="offers-title">{flashCampaign ? flashCampaign.title : 'Discover Curated Gear'}</h2>
               </div>
-              <Link className="text-link" to="/products?sort=discount">View all deals <span></span></Link>
+              {activeShowcase && <Link className="text-link" to={activeShowcase.to}>{activeShowcase.cta} <span></span></Link>}
             </div>
-            {loading ? <ProductSkeleton count={4} /> : <ProductGrid products={deals} />}
+
+            {!loading && showcaseTabs.length > 1 && (
+              <div className="home-tabs" role="tablist" aria-label="Product collections">
+                {showcaseTabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    id={`home-tab-${t.id}`}
+                    aria-selected={activeShowcase?.id === t.id}
+                    aria-controls="home-showcase-panel"
+                    className={`home-tab ${activeShowcase?.id === t.id ? 'active' : ''}`}
+                    onClick={() => setShowcaseTab(t.id)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div role="tabpanel" id="home-showcase-panel" aria-labelledby={activeShowcase ? `home-tab-${activeShowcase.id}` : undefined}>
+              {loading ? <ProductSkeleton count={4} /> : <ProductGrid products={activeShowcase?.items || deals} />}
+            </div>
+            <div className="center"><Link className="button button-outline" to="/products">Explore full catalog <span></span></Link></div>
           </section>
-
-          {!loading && recommended.length > 0 && (
-            <section className="section-wrap offers-showcase" aria-labelledby="rec-title">
-              <div className="section-heading">
-                <div>
-                  <p className="eyebrow"><span></span> Personalized AI picks</p>
-                  <h2 id="rec-title">Recommended For You</h2>
-                </div>
-                <Link className="text-link" to="/products">Explore all <span></span></Link>
-              </div>
-              <ProductGrid products={recommended} />
-            </section>
-          )}
-
-          {!loading && recentlyViewed.length > 0 && (
-            <section className="section-wrap offers-showcase" aria-labelledby="recent-viewed-title">
-              <div className="section-heading">
-                <div>
-                  <p className="eyebrow"><span></span> Continue browsing</p>
-                  <h2 id="recent-viewed-title">Recently Viewed Products</h2>
-                </div>
-                <Link className="text-link" to="/products">Catalog <span></span></Link>
-              </div>
-              <ProductGrid products={recentlyViewed.slice(0, 4)} />
-            </section>
-          )}
 
           {!loading && categories.length > 0 && (
             <section className="section-wrap collections" id="categories" aria-labelledby="categories-title">
@@ -295,33 +302,29 @@ export default function Home() {
 
           {!loading && spotlight && <DealSpotlight product={spotlight} campaign={flashCampaign} />}
 
-          {!loading && trending.length > 0 && (
-            <section className="section-wrap offers-showcase" aria-labelledby="trending-title">
+          {!loading && hasPersonalHistory && recommended.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="rec-title">
               <div className="section-heading">
-                <div><p className="eyebrow"><span></span> Highest rated</p><h2 id="trending-title">Trending Products</h2></div>
-                <Link className="text-link" to="/products?sort=rating">See top rated <span></span></Link>
+                <div>
+                  <p className="eyebrow"><span></span> Tailored for you</p>
+                  <h2 id="rec-title">Recommended For You</h2>
+                </div>
+                <Link className="text-link" to="/products">Explore all <span></span></Link>
               </div>
-              <ProductGrid products={trending} />
+              <ProductGrid products={recommended} />
             </section>
           )}
 
-          {!loading && bestSellers.length > 0 && (
-            <section className="section-wrap offers-showcase" aria-labelledby="best-title">
+          {!loading && recentlyViewed.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="recent-viewed-title">
               <div className="section-heading">
-                <div><p className="eyebrow"><span></span> Customer favorites</p><h2 id="best-title">Best-Selling Products</h2></div>
-                <Link className="text-link" to="/products">Shop all <span></span></Link>
+                <div>
+                  <p className="eyebrow"><span></span> Continue browsing</p>
+                  <h2 id="recent-viewed-title">Recently Viewed</h2>
+                </div>
+                <Link className="text-link" to="/products">Catalog <span></span></Link>
               </div>
-              <ProductGrid products={bestSellers} />
-            </section>
-          )}
-
-          {!loading && specialOffers.length > 0 && (
-            <section className="section-wrap offers-showcase" aria-labelledby="special-title">
-              <div className="section-heading">
-                <div><p className="eyebrow"><span></span> Curated markdowns</p><h2 id="special-title">Special Offers</h2></div>
-                <Link className="text-link" to="/products?sort=discount">All offers <span></span></Link>
-              </div>
-              <ProductGrid products={specialOffers} />
+              <ProductGrid products={recentlyViewed.slice(0, 4)} />
             </section>
           )}
 
@@ -340,23 +343,14 @@ export default function Home() {
               </div>
             </section>
           )}
-
-          <section className="section-wrap products-section" id="shop" aria-labelledby="products-title">
-            <div className="section-heading product-heading">
-              <div><p className="eyebrow"><span></span> Curated essentials</p><h2 id="products-title">Recently Added Products</h2></div>
-              <Link className="text-link" to="/products">Browse &amp; filter all <span></span></Link>
-            </div>
-            {loading ? <ProductSkeleton count={8} /> : <ProductGrid products={latest} />}
-            <div className="center"><Link className="button button-outline" to="/products">Load more gear <span></span></Link></div>
-          </section>
         </>
       )}
 
       <section className="section-wrap service-strip" aria-label="Shopping benefits">
-        <article><span className="service-icon"></span><div><h3>Free express delivery</h3><p>On all orders above ₹999</p></div></article>
-        <article><span className="service-icon"></span><div><h3>14-day easy returns</h3><p>Risk-free replacement guarantee</p></div></article>
-        <article><span className="service-icon"></span><div><h3>Pay your way</h3><p>UPI, Credit/Debit, EMI &amp; COD</p></div></article>
-        <article><span className="service-icon"></span><div><h3>Genuine warranty</h3><p>100% verified authentic tech</p></div></article>
+        <article><span className="service-icon"><TruckIcon /></span><div><h3>Free express delivery</h3><p>On all orders above ₹999</p></div></article>
+        <article><span className="service-icon"><RotateCcwIcon /></span><div><h3>14-day easy returns</h3><p>Risk-free replacement guarantee</p></div></article>
+        <article><span className="service-icon"><CreditCardIcon /></span><div><h3>Pay your way</h3><p>UPI, Credit/Debit, EMI &amp; COD</p></div></article>
+        <article><span className="service-icon"><ShieldCheckIcon /></span><div><h3>Genuine warranty</h3><p>100% verified authentic tech</p></div></article>
       </section>
 
       <Newsletter />

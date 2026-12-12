@@ -223,7 +223,8 @@ body:hover .cursor-glow {
 }
 
 .top-nav .brand:hover {
-    border-color: #fff;
+    background: rgba(255, 255, 255, .08);
+    border-color: rgba(255, 255, 255, .18);
 }
 
 .top-nav .brand>span:last-child span {
@@ -287,10 +288,15 @@ body:hover .cursor-glow {
     display: flex;
     align-items: stretch;
     height: 40px;
-    border-radius: 6px;
+    border-radius: 8px;
     overflow: hidden;
     background: var(--white);
     border: 1px solid rgba(255, 255, 255, .14);
+    transition: box-shadow .2s, border-color .2s;
+}
+.nav-search:focus-within {
+    border-color: var(--lime);
+    box-shadow: 0 0 0 3px rgba(217, 255, 62, .28);
 }
 
 .nav-search-cat {
@@ -360,20 +366,21 @@ body:hover .cursor-glow {
 .top-nav-link {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     background: none;
     border: 1px solid transparent;
-    border-radius: 3px;
+    border-radius: 8px;
     color: var(--nav-text);
-    padding: 5px;
+    padding: 6px;
     font-size: 12px;
     white-space: nowrap;
     position: relative;
-    transition: border-color .2s;
+    transition: background .18s, border-color .18s;
 }
 
 .top-nav-link:hover {
-    border-color: #fff;
+    background: rgba(255, 255, 255, .09);
+    border-color: rgba(255, 255, 255, .16);
 }
 
 .top-nav-link div {
@@ -461,17 +468,22 @@ body:hover .cursor-glow {
     background: transparent;
     font-family: inherit;
     white-space: nowrap;
-    border: 1px solid transparent;
-    border-radius: 2px;
-    transition: border-color .15s, color .15s;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 6px 6px 0 0;
+    transition: background .15s, color .15s, border-color .15s;
     width: 100%; /* full width on mobile */
     text-align: left;
 }
 
-.sec-nav-link:hover,
-.sec-nav-link.active {
-    border-color: #fff;
+.sec-nav-link:hover {
+    background: rgba(255, 255, 255, .08);
     color: #fff;
+}
+
+.sec-nav-link.active {
+    color: var(--lime);
+    border-bottom-color: var(--lime);
 }
 
 /* Mobile toggle (navbar hamburger) — VISIBLE by default (mobile-first) */
@@ -1642,10 +1654,13 @@ h2 {
 }
 
 .product-info h3 {
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
     font-size: 14px;
+    line-height: 1.35;
+    min-height: calc(1.35em * 2);
     font-weight: 700;
     margin: 0 0 8px;
 }
@@ -1670,16 +1685,16 @@ h2 {
 
 .card-cart {
     margin-left: auto;
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     border: 1px solid var(--ink);
     background: var(--ink);
     color: var(--paper);
     font-size: 18px;
-    border-radius: 3px;
+    border-radius: 8px;
     display: grid;
     place-items: center;
-    transition: background .2s, color .2s;
+    transition: background .2s, color .2s, border-color .2s, transform .15s;
 }
 
 .card-cart:hover {

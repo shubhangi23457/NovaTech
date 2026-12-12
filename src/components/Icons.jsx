@@ -53,3 +53,23 @@ export const LogoutIcon = (p) => (
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
   </svg>
 );
+export const TruckIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" {...base} {...p}>
+    <path d="M1 3h15v13H1z" /><path d="M16 8h4l3 3v5h-7V8z" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" />
+  </svg>
+);
+export const RotateCcwIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" {...base} {...p}>
+    <polyline points="1 4 1 10 7 10" /><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+  </svg>
+);
+export const CreditCardIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" {...base} {...p}>
+    <rect x="1" y="4" width="22" height="16" rx="2" /><line x1="1" y1="10" x2="23" y2="10" />
+  </svg>
+);
+export const ShieldCheckIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" {...base} {...p}>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><polyline points="9 12 11 14 15 10" />
+  </svg>
+);

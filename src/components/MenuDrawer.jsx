@@ -14,36 +14,46 @@ export default function MenuDrawer({ open, onClose }) {
 
   return (
     <SidePanel open={open} onClose={onClose} left id="menu-panel" title="Menu">
-      <div className="all-menu-body">
+      <div className="all-menu-body drawer-nav-body">
         <p className="all-menu-heading">{isAuthenticated ? `Hello, ${user.name.split(' ')[0]}` : 'Welcome to NovaTech'}</p>
-        <nav className="category-drawer-list" aria-label="Product categories">
+        <nav className="drawer-nav-group" aria-label="Product categories">
           <h3>Shop by category</h3>
-          <Link to="/products" onClick={onClose}>All products</Link>
+          <Link className="drawer-nav-item" to="/products" onClick={onClose}>
+            <span>All products</span>
+            <small className="drawer-pill">{products.length}</small>
+          </Link>
           {categories.map((c) => (
-            <Link key={c} to={`/products?category=${encodeURIComponent(c)}`} onClick={onClose}>
-              {c} <small>({products.filter((p) => p.category === c).length})</small>
+            <Link key={c} className="drawer-nav-item" to={`/products?category=${encodeURIComponent(c)}`} onClick={onClose}>
+              <span>{c}</span>
+              <small className="drawer-pill">{products.filter((p) => p.category === c).length}</small>
             </Link>
           ))}
         </nav>
-        <nav className="category-drawer-list" aria-label="Account and help">
+        <nav className="drawer-nav-group" aria-label="Account and help">
           <h3>Account &amp; help</h3>
           {isAuthenticated ? (
             <>
-              <Link to="/account" onClick={onClose}>My account</Link>
-              <Link to="/notifications" onClick={onClose}>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</Link>
-              <Link to="/orders" onClick={onClose}>Returns &amp; orders</Link>
-              <button type="button" className="link-button" onClick={() => { logout(); onClose(); }}>Logout</button>
+              <Link className="drawer-nav-item" to="/account" onClick={onClose}><span>My account</span></Link>
+              <Link className="drawer-nav-item" to="/notifications" onClick={onClose}>
+                <span>Notifications</span>
+                {unreadCount > 0 && <small className="drawer-pill active">{unreadCount}</small>}
+              </Link>
+              <Link className="drawer-nav-item" to="/orders" onClick={onClose}><span>Returns &amp; orders</span></Link>
+              <button type="button" className="drawer-nav-item drawer-nav-logout" onClick={() => { logout(); onClose(); }}>Logout</button>
             </>
           ) : (
             <>
-              <Link to="/login" onClick={onClose}>Login</Link>
-              <Link to="/register" onClick={onClose}>Create account</Link>
+              <Link className="drawer-nav-item" to="/login" onClick={onClose}><span>Login</span></Link>
+              <Link className="drawer-nav-item" to="/register" onClick={onClose}><span>Create account</span></Link>
             </>
           )}
-          <Link to="/compare" onClick={onClose}>Compare products{compareCount > 0 ? ` (${compareCount})` : ''}</Link>
-          <Link to="/wishlist" onClick={onClose}>Wishlist</Link>
-          <Link to="/seller" onClick={onClose}>Sell Your Product</Link>
-          <Link to="/policies" onClick={onClose}>Store policies</Link>
+          <Link className="drawer-nav-item" to="/compare" onClick={onClose}>
+            <span>Compare products</span>
+            {compareCount > 0 && <small className="drawer-pill active">{compareCount}</small>}
+          </Link>
+          <Link className="drawer-nav-item" to="/wishlist" onClick={onClose}><span>Wishlist</span></Link>
+          <Link className="drawer-nav-item" to="/seller" onClick={onClose}><span>Sell Your Product</span></Link>
+          <Link className="drawer-nav-item" to="/policies" onClick={onClose}><span>Store policies</span></Link>
         </nav>
       </div>
     </SidePanel>

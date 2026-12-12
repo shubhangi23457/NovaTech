@@ -183,7 +183,7 @@ export default function Checkout() {
         <div><p className="eyebrow"><span></span> Secure Checkout (demo)</p><h2>Complete Your Order</h2></div>
       </div>
 
-      <form className="account-layout" onSubmit={placeOrder} noValidate>
+      <form className="checkout-layout" onSubmit={placeOrder} noValidate>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
           <fieldset className="box">
             <legend><h3>1. Delivery Address</h3></legend>
