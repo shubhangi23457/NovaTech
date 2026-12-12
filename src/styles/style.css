@@ -194,12 +194,13 @@ body:hover .cursor-glow {
     padding: 0;
 }
 
-/* Top nav inner — tight on mobile */
+/* Top nav inner — mobile-first: brand + icons on row 1, full-width search on row 2 */
 .top-nav-inner {
     max-width: 1400px;
     margin: 0 auto;
     padding: 8px 12px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
 }
@@ -207,14 +208,15 @@ body:hover .cursor-glow {
 .top-nav .brand {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     font-weight: 800;
     letter-spacing: -1.1px;
-    font-size: 16px;
+    font-size: 15px;
     white-space: nowrap;
     color: #fff;
     flex-shrink: 0;
-    padding: 4px 8px;
+    margin-right: auto;
+    padding: 4px 6px;
     border: 1px solid transparent;
     border-radius: 3px;
     transition: border-color .2s;
@@ -277,13 +279,14 @@ body:hover .cursor-glow {
     color: #fff;
 }
 
-/* Search Bar — compact height on mobile */
+/* Search Bar — full-width second row on mobile */
 .nav-search {
-    flex: 1;
-    max-width: 700px;
+    order: 3;
+    flex: 1 0 100%;
+    max-width: 100%;
     display: flex;
     align-items: stretch;
-    height: 36px;
+    height: 40px;
     border-radius: 6px;
     overflow: hidden;
     background: var(--white);
@@ -341,10 +344,16 @@ body:hover .cursor-glow {
 
 /* Top Nav Actions */
 .top-nav-actions {
+    order: 1;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     flex-shrink: 0;
+}
+
+/* On narrow phones Logout lives in the menu drawer & account page to keep row 1 uncluttered */
+.top-nav-logout {
+    display: none;
 }
 
 /* Top Nav link — compact on mobile (no text labels) */
@@ -356,7 +365,7 @@ body:hover .cursor-glow {
     border: 1px solid transparent;
     border-radius: 3px;
     color: var(--nav-text);
-    padding: 6px;
+    padding: 5px;
     font-size: 12px;
     white-space: nowrap;
     position: relative;
@@ -467,6 +476,7 @@ body:hover .cursor-glow {
 
 /* Mobile toggle (navbar hamburger) — VISIBLE by default (mobile-first) */
 .mobile-toggle {
+    order: 2;
     display: flex; /* visible on mobile */
     flex-direction: column;
     justify-content: center;
@@ -913,8 +923,8 @@ h1 em, h2 em {
     top: 29px;
     left: 27px;
     z-index: 2;
-    font: 500 57px/.77 var(--mono);
-    letter-spacing: -5px;
+    font: 500 clamp(36px, 11vw, 57px)/.77 var(--mono);
+    letter-spacing: -4px;
     text-shadow: 0 1px 0 rgba(255, 255, 255, .2);
 }
 
@@ -1202,8 +1212,10 @@ h1 em, h2 em {
 
 .section-heading {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
+    gap: 12px;
     margin-bottom: 25px;
 }
 
@@ -1502,8 +1514,8 @@ h2 {
 /* Product Grid — MOBILE FIRST: 2-col on mobile, 4-col at desktop */
 .product-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
 }
 
 .product-card {
@@ -1639,8 +1651,9 @@ h2 {
 
 .price-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 4px 6px;
     margin-top: auto;
 }
 
@@ -1733,7 +1746,7 @@ h2 {
 .newsletter-form {
     width: min(100%, 470px);
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr;
     align-items: end;
     gap: 9px;
 }
@@ -2020,8 +2033,8 @@ h2 {
     position: relative;
     background: var(--modal-bg);
     color: var(--ink);
-    padding: 36px;
-    border-radius: 24px;
+    padding: 22px;
+    border-radius: 18px;
     border-top: 4px solid var(--lime);
     box-shadow: var(--shadow);
     transform: translateY(9px) scale(.98);
@@ -2365,12 +2378,12 @@ h2 {
     padding: 8px 10px;
 }
 
-/* Chatbot Floating UI */
+/* Chatbot Floating UI — mobile-first corner spacing */
 .chatbot {
     position: fixed;
     z-index: 45;
-    bottom: 24px;
-    right: 24px;
+    bottom: 12px;
+    right: 12px;
 }
 
 .chat-launcher {
@@ -2593,7 +2606,7 @@ h2 {
 
 .product-gallery img {
     width: 100%;
-    height: 480px;
+    height: 280px;
     object-fit: cover;
     mix-blend-mode: multiply;
 }
@@ -2603,7 +2616,7 @@ h2 {
 }
 
 .product-detail-info h1 {
-    font-size: 36px;
+    font-size: clamp(24px, 6vw, 36px);
     letter-spacing: -1.5px;
     margin-bottom: 12px;
 }
@@ -2642,19 +2655,20 @@ h2 {
 
 .account-nav {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    overflow-x: auto;
     gap: 6px;
     background: var(--card-bg);
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 12px;
+    padding: 10px;
 }
 
 .account-nav button {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 14px;
+    padding: 10px 12px;
     border: 0;
     border-radius: 4px;
     background: transparent;
@@ -2662,6 +2676,8 @@ h2 {
     font-weight: 700;
     font-size: 13px;
     text-align: left;
+    white-space: nowrap;
+    flex-shrink: 0;
     transition: all .2s;
 }
 
@@ -2674,7 +2690,8 @@ h2 {
     background: var(--card-bg);
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 30px;
+    padding: 20px;
+    min-width: 0;
 }
 
 /* Achievement Badge Grid — MOBILE FIRST: 1-col */
@@ -2763,11 +2780,25 @@ h2 {
     font-weight: 700;
 }
 
+@media (min-width: 480px) {
+    .newsletter-form {
+        grid-template-columns: 1fr auto;
+    }
+}
+
 /* =========================
    TABLET — min-width: 640px
    2-col deals grid earlier
    ========================= */
 @media (min-width: 640px) {
+    .chatbot {
+        bottom: 24px;
+        right: 24px;
+    }
+    .modal-box {
+        padding: 36px;
+        border-radius: 24px;
+    }
     .deal-grid {
         grid-template-columns: repeat(2, 1fr);
     }
@@ -2784,9 +2815,32 @@ h2 {
         width: min(1180px, calc(100% - 48px));
     }
 
-    /* Nav: on tablet keep mobile-style but with more breathing room */
+    /* Nav: single row on tablet and up */
     .top-nav-inner {
+        flex-wrap: nowrap;
+        padding: 8px 16px;
         gap: 12px;
+    }
+    .top-nav .brand {
+        margin-right: 0;
+        font-size: 16px;
+        gap: 8px;
+        padding: 4px 8px;
+    }
+    .nav-search {
+        order: 0;
+        flex: 1;
+        max-width: 700px;
+    }
+    .top-nav-actions {
+        order: 0;
+        gap: 4px;
+    }
+    .top-nav-link {
+        padding: 6px;
+    }
+    .top-nav-logout {
+        display: flex;
     }
 
     /* Secondary nav: show as horizontal bar; hide hamburger at tablet too */
@@ -2839,6 +2893,14 @@ h2 {
     }
     .deal-visual {
         height: 340px;
+    }
+
+    /* Product gallery: taller on tablet+ */
+    .product-gallery img {
+        height: 480px;
+    }
+    .account-tab-content {
+        padding: 30px;
     }
 
     /* Product grid: stays 2-col at tablet */
@@ -3083,6 +3145,15 @@ h2 {
     .account-layout {
         grid-template-columns: 240px 1fr;
         gap: 36px;
+    }
+    .account-nav {
+        flex-direction: column;
+        overflow-x: visible;
+        padding: 12px;
+    }
+    .account-nav button {
+        white-space: normal;
+        padding: 12px 14px;
     }
 
     /* Achievement badges: 3-col */
@@ -3918,165 +3989,6 @@ body, header, footer, .product-card, .side-panel, .modal-box, .sec-nav-link, but
     transform: translateX(3px);
 }
 
-/* ==========================================================================
-   MOBILE FIRST LAYOUT RESTRUCTURE (Max Width: 767px)
-   ========================================================================== */
-
-/* Mobile elements hidden by default (Desktop view) */
-.mobile-deliver-to,
-.mobile-bottom-nav {
-    display: none;
-}
-
-@media (max-width: 767px) {
-    /* 1. Header (Deliver To & Search) */
-    .site-header .brand,
-    .site-header .top-nav-actions,
-    .secondary-nav {
-        display: none !important;
-    }
-
-    .top-nav-inner {
-        flex-direction: column !important;
-        padding: 12px 16px !important;
-        gap: 12px !important;
-    }
-
-    .mobile-deliver-to {
-        display: flex !important;
-        align-items: center;
-        width: 100%;
-        padding: 12px 14px;
-        background: var(--nav-bg-secondary);
-        color: var(--nav-text);
-        border-radius: 6px;
-        font-size: 13px;
-    }
-
-    .nav-search {
-        width: 100% !important;
-        max-width: 100% !important;
-        height: 48px !important;
-    }
-
-    /* 2. Hero Grid (Ads and deals of the day) */
-    .hero {
-        grid-template-columns: 1.5fr 1fr !important;
-        gap: 12px !important;
-        padding: 16px !important;
-        align-items: stretch !important;
-    }
-
-    .hero-copy {
-        background: var(--surface);
-        padding: 16px;
-        border-radius: 12px;
-        box-shadow: var(--shadow-card);
-    }
-
-    .hero-copy h1 {
-        font-size: 24px !important;
-        margin-bottom: 8px;
-    }
-    
-    .hero-text, .trust-row, .hero-highlights {
-        display: none !important; /* simplify copy card for mobile */
-    }
-
-    .hero-art {
-        height: auto !important;
-        background: var(--surface) !important;
-        border-radius: 12px !important;
-        box-shadow: var(--shadow-card) !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        padding: 12px !important;
-    }
-
-    .hero-product-card img {
-        position: relative !important;
-        width: 100% !important;
-        height: auto !important;
-        transform: none !important;
-    }
-
-    .orb, .hero-label, .hero-status {
-        display: none !important; /* Hide decorative elements in narrow card */
-    }
-
-    /* 3. Premium Showcase (Row of 3 small rectangular cards) */
-    .premium-grid {
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 8px !important;
-        padding: 0 16px !important;
-        margin-top: -16px;
-    }
-    
-    .premium-card {
-        padding: 12px !important;
-        min-height: 80px !important;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-    }
-
-    .premium-card p {
-        display: none; /* Hide description on mobile to keep them small */
-    }
-
-    .premium-card strong {
-        font-size: 11px;
-    }
-
-    .section-heading.premium-showcase {
-        display: none; /* Hide the title of premium section to match wireframe */
-    }
-
-    /* 4. Fixed Bottom Navigation Bar */
-    body {
-        padding-bottom: 70px !important; /* Space for bottom nav */
-    }
-
-    .mobile-bottom-nav {
-        display: flex !important;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: 60px;
-        background: var(--white);
-        box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-        justify-content: space-around;
-        align-items: center;
-        z-index: 100;
-        border-top: 1px solid var(--line);
-    }
-
-    .bottom-nav-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        color: var(--soft-ink);
-        font-size: 10px;
-        text-transform: capitalize;
-        font-weight: 600;
-        text-decoration: none;
-        border: none;
-        background: transparent;
-        cursor: pointer;
-        padding: 8px;
-    }
-
-    .bottom-nav-item.active,
-    .bottom-nav-item:hover {
-        color: var(--ink);
-    }
-}
 /* ---- Search results: tile (grid) view ---- */
 .product-labels {
     position: absolute;
