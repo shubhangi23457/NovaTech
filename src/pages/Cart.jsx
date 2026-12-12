@@ -23,7 +23,7 @@ export default function Cart() {
           <Link to="/products" className="button button-lime">Continue shopping <span></span></Link>
         </EmptyState>
       ) : (
-        <div className="checkout-layout">
+        <div className="account-layout">
           <ul className="cart-list">
             {items.map((item) => (
               <li key={item.id} className="cart-row">

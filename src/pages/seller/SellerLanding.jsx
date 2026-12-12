@@ -85,7 +85,7 @@ export default function SellerLanding() {
       <div className="section-heading" style={{ marginBottom: 24 }}>
         <div><p className="eyebrow"><span></span> Partner With Us</p><h2>Sell Your Product on NovaTech</h2></div>
       </div>
-      <div className="seller-landing-layout">
+      <div className="account-layout">
         <div style={{ lineHeight: 1.7 }}>
           <h3>Why sell with NovaTech?</h3>
           <p className="muted">Reach tech-savvy buyers across the country looking for verified, premium electronics.</p>

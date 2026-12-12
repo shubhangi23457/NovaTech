@@ -10,7 +10,7 @@ import { useToast } from '../hooks/useToast.js';
 import { getAddresses } from '../services/accountService.js';
 import { CATALOG_CATEGORIES } from '../services/productService.js';
 import { formatCategory } from '../utils/categories.js';
-import { BellIcon, CartIcon, CompareIcon, HeartIcon, LogoutIcon, PinIcon, SearchIcon, UserIcon } from './Icons.jsx';
+import { BellIcon, CartIcon, CompareIcon, HeartIcon, PinIcon, SearchIcon, UserIcon } from './Icons.jsx';
 import ThemeIcon from './ThemeIcon.jsx';
 
 const NAV_CATEGORIES = [...new Set(CATALOG_CATEGORIES.map(formatCategory))];
@@ -86,8 +86,7 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
                   <UserIcon />
                   <div><small>Hello, {user.name.split(' ')[0]}</small><strong>Account</strong></div>
                 </Link>
-                <button type="button" className="top-nav-link top-nav-logout" onClick={handleLogout} aria-label="Logout">
-                  <LogoutIcon />
+                <button type="button" className="top-nav-link top-nav-logout" onClick={handleLogout}>
                   <div><small>Signed in</small><strong>Logout</strong></div>
                 </button>
               </>

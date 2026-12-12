@@ -19,7 +19,7 @@ import ProductGrid from '../components/ProductGrid.jsx';
 import ProductSkeleton from '../components/ProductSkeleton.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import FormInput from '../components/FormInput.jsx';
-import { CreditCardIcon, HeartIcon, RotateCcwIcon, ShieldCheckIcon, StarIcon, TruckIcon } from '../components/Icons.jsx';
+import { HeartIcon, StarIcon } from '../components/Icons.jsx';
 import { onImageError } from '../components/ProductCard.jsx';
 
 function useCountdownToMidnight() {
@@ -45,12 +45,12 @@ function DealSpotlight({ product, campaign }) {
   const t = useCountdownToMidnight();
   const saved = isInWishlist(product.id);
   return (
-    <section className="section-wrap deal-section" id="deals" aria-labelledby="deal-title">
-      <div className="deal-inner">
+    <section className="deal-section" id="deals" aria-labelledby="deal-title">
+      <div className="section-wrap deal-inner">
         <div className="deal-visual">
           <div className="deal-sticker">FLASH<br />SALE<br />DROP</div>
           <span className="floating-chip">{product.discount}% OFF</span>
-          <img src={product.images?.[0] || product.image} alt={product.name} loading="lazy" decoding="async" onError={onImageError} />
+          <img src={product.images[0] || product.image} alt={product.name} loading="lazy" decoding="async" onError={onImageError} />
         </div>
         <div className="deal-copy">
           <p className="eyebrow lime"><span></span> {campaign ? campaign.title : 'Flash Sale · Limited stock'}</p>
@@ -61,7 +61,7 @@ function DealSpotlight({ product, campaign }) {
           </div>
           <p className="product-kicker">{product.category.toUpperCase()}</p>
           <h2 id="deal-title">{product.name}</h2>
-          {product.rating != null && <div className="rating"><StarIcon /> <b>{product.rating.toFixed(1)}</b> <small>({product.reviews?.length || 'verified'} reviews)</small></div>}
+          {product.rating != null && <div className="rating"><StarIcon /> <b>{product.rating.toFixed(1)}</b> <small>({product.reviews.length || 'verified'} reviews)</small></div>}
           <p className="deal-description">{campaign?.subtitle || product.description}</p>
           <div className="price-line">
             <strong>{formatCurrency(product.price)}</strong>
@@ -124,7 +124,6 @@ export default function Home() {
   const { items: recentlyViewed } = useRecentlyViewed();
   const { data: platform } = usePlatformData();
   const countdown = useCountdownToMidnight();
-  const [showcaseTab, setShowcaseTab] = useState('deals');
 
   const activeCampaigns = useMemo(() => {
     const today = new Date().toISOString().slice(0, 10);
@@ -136,7 +135,7 @@ export default function Home() {
 
   const userOrders = useMemo(() => (user?.id ? getOrders(user.id) : []), [user?.id, platform]);
 
-  const { deals, spotlight, recommended, latest, categories, brands, showcaseTabs } = useMemo(() => {
+  const { deals, spotlight, trending, bestSellers, recommended, specialOffers, latest, categories, brands } = useMemo(() => {
     const discounted = sortProducts(products.filter((p) => p.discount > 0), 'discount');
     const newest = sortProducts(products, products.some((p) => p.createdAt) ? 'newest' : 'featured');
     const topRated = sortProducts(products.filter((p) => p.inStock), 'rating');
@@ -171,27 +170,18 @@ export default function Home() {
       .slice(0, 8)
       .map(([name, count]) => ({ name, count }));
 
-    const tabs = [
-      { id: 'deals', label: 'Flash Deals', items: discounted.slice(0, 4), to: '/products?sort=discount', cta: 'View all deals' },
-      { id: 'trending', label: 'Trending', items: topRated.slice(0, 4), to: '/products?sort=rating', cta: 'See top rated' },
-      { id: 'best', label: 'Best Sellers', items: best, to: '/products', cta: 'Shop all' },
-      { id: 'offers', label: 'Special Offers', items: discounted.filter((p) => p.discount >= 12 || p.activeOffer).slice(0, 4), to: '/products?sort=discount', cta: 'All offers' },
-      { id: 'latest', label: 'New Arrivals', items: newest.slice(0, 8), to: '/products', cta: 'Browse all' },
-    ].filter((t) => t.items.length > 0);
-
     return {
       deals: discounted.slice(0, 4),
       spotlight: discounted[0],
+      trending: topRated.slice(0, 4),
+      bestSellers: best,
       recommended: recs,
+      specialOffers: discounted.filter((p) => p.discount >= 12 || p.activeOffer).slice(0, 4),
       latest: newest.slice(0, 8),
       categories: cats,
       brands: brandList,
-      showcaseTabs: tabs,
     };
   }, [products, recentlyViewed, wishlist, userOrders]);
-
-  const activeShowcase = showcaseTabs.find((t) => t.id === showcaseTab) || showcaseTabs[0];
-  const hasPersonalHistory = recentlyViewed.length > 0 || wishlist.length > 0 || userOrders.length > 0;
 
   return (
     <>
@@ -220,33 +210,17 @@ export default function Home() {
           <div className="hero-status"><i></i> IN STOCK</div>
           <div className="hero-product-card">
             <div className="hero-model">NOVA<br />TECH</div>
-            {latest[0] && (
-              <Link to={`/products/${latest[0].id}`} className="hero-product-link" aria-label={`View featured product: ${latest[0].name}`}>
-                <img src={latest[0].images?.[0] || latest[0].image} alt={latest[0].name} decoding="async" onError={onImageError} />
-              </Link>
-            )}
-            {latest[0] && (
-              <div className="hero-price">
-                <span>from</span>
-                <strong>{formatCurrency(latest[0].price)}</strong>
-              </div>
-            )}
+            {latest[0] && <img src={latest[0].images[0] || latest[0].image} alt={latest[0].name} fetchpriority="high" decoding="async" onError={onImageError} />}
+            {latest[0] && <div className="hero-price"><span>from</span><strong>{formatCurrency(latest[0].price)}</strong></div>}
           </div>
         </div>
       </section>
 
       <section className="announce-bar" aria-label="Current promotion">
-        <div className="announce-track">
-          <span>
-            {bannerCampaign
-              ? `${bannerCampaign.bannerText} · ${bannerCampaign.bannerText} · `
-              : 'END OF SEASON EVENT · UP TO 40% OFF · FREE EXPRESS DELIVERY · NO COST EMI AVAILABLE · '}
-          </span>
-          <span aria-hidden="true">
-            {bannerCampaign
-              ? `${bannerCampaign.bannerText} · ${bannerCampaign.bannerText} · `
-              : 'END OF SEASON EVENT · UP TO 40% OFF · FREE EXPRESS DELIVERY · NO COST EMI AVAILABLE · '}
-          </span>
+        <div>
+          {bannerCampaign
+            ? `${bannerCampaign.bannerText} · ${bannerCampaign.bannerText} · `
+            : 'END OF SEASON EVENT · UP TO 40% OFF · FREE EXPRESS DELIVERY · NO COST EMI AVAILABLE · '}
         </div>
       </section>
 
@@ -270,35 +244,38 @@ export default function Home() {
             <div className="section-heading">
               <div>
                 <p className="eyebrow"><span></span> Flash Sale · Ends in {pad(countdown.h)}:{pad(countdown.m)}:{pad(countdown.s)}</p>
-                <h2 id="offers-title">{flashCampaign ? flashCampaign.title : 'Discover Curated Gear'}</h2>
+                <h2 id="offers-title">{flashCampaign ? flashCampaign.title : 'Flash Sale & Limited Drops'}</h2>
               </div>
-              {activeShowcase && <Link className="text-link" to={activeShowcase.to}>{activeShowcase.cta} <span></span></Link>}
+              <Link className="text-link" to="/products?sort=discount">View all deals <span></span></Link>
             </div>
-
-            {!loading && showcaseTabs.length > 1 && (
-              <div className="home-tabs" role="tablist" aria-label="Product collections">
-                {showcaseTabs.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    id={`home-tab-${t.id}`}
-                    aria-selected={activeShowcase?.id === t.id}
-                    aria-controls="home-showcase-panel"
-                    className={`home-tab ${activeShowcase?.id === t.id ? 'active' : ''}`}
-                    onClick={() => setShowcaseTab(t.id)}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div role="tabpanel" id="home-showcase-panel" aria-labelledby={activeShowcase ? `home-tab-${activeShowcase.id}` : undefined}>
-              {loading ? <ProductSkeleton count={4} /> : <ProductGrid products={activeShowcase?.items || deals} />}
-            </div>
-            <div className="center"><Link className="button button-outline" to="/products">Explore full catalog <span></span></Link></div>
+            {loading ? <ProductSkeleton count={4} /> : <ProductGrid products={deals} />}
           </section>
+
+          {!loading && recommended.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="rec-title">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow"><span></span> Personalized AI picks</p>
+                  <h2 id="rec-title">Recommended For You</h2>
+                </div>
+                <Link className="text-link" to="/products">Explore all <span></span></Link>
+              </div>
+              <ProductGrid products={recommended} />
+            </section>
+          )}
+
+          {!loading && recentlyViewed.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="recent-viewed-title">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow"><span></span> Continue browsing</p>
+                  <h2 id="recent-viewed-title">Recently Viewed Products</h2>
+                </div>
+                <Link className="text-link" to="/products">Catalog <span></span></Link>
+              </div>
+              <ProductGrid products={recentlyViewed.slice(0, 4)} />
+            </section>
+          )}
 
           {!loading && categories.length > 0 && (
             <section className="section-wrap collections" id="categories" aria-labelledby="categories-title">
@@ -318,29 +295,33 @@ export default function Home() {
 
           {!loading && spotlight && <DealSpotlight product={spotlight} campaign={flashCampaign} />}
 
-          {!loading && hasPersonalHistory && recommended.length > 0 && (
-            <section className="section-wrap offers-showcase" aria-labelledby="rec-title">
+          {!loading && trending.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="trending-title">
               <div className="section-heading">
-                <div>
-                  <p className="eyebrow"><span></span> Tailored for you</p>
-                  <h2 id="rec-title">Recommended For You</h2>
-                </div>
-                <Link className="text-link" to="/products">Explore all <span></span></Link>
+                <div><p className="eyebrow"><span></span> Highest rated</p><h2 id="trending-title">Trending Products</h2></div>
+                <Link className="text-link" to="/products?sort=rating">See top rated <span></span></Link>
               </div>
-              <ProductGrid products={recommended} />
+              <ProductGrid products={trending} />
             </section>
           )}
 
-          {!loading && recentlyViewed.length > 0 && (
-            <section className="section-wrap offers-showcase" aria-labelledby="recent-viewed-title">
+          {!loading && bestSellers.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="best-title">
               <div className="section-heading">
-                <div>
-                  <p className="eyebrow"><span></span> Continue browsing</p>
-                  <h2 id="recent-viewed-title">Recently Viewed</h2>
-                </div>
-                <Link className="text-link" to="/products">Catalog <span></span></Link>
+                <div><p className="eyebrow"><span></span> Customer favorites</p><h2 id="best-title">Best-Selling Products</h2></div>
+                <Link className="text-link" to="/products">Shop all <span></span></Link>
               </div>
-              <ProductGrid products={recentlyViewed.slice(0, 4)} />
+              <ProductGrid products={bestSellers} />
+            </section>
+          )}
+
+          {!loading && specialOffers.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="special-title">
+              <div className="section-heading">
+                <div><p className="eyebrow"><span></span> Curated markdowns</p><h2 id="special-title">Special Offers</h2></div>
+                <Link className="text-link" to="/products?sort=discount">All offers <span></span></Link>
+              </div>
+              <ProductGrid products={specialOffers} />
             </section>
           )}
 
@@ -359,14 +340,23 @@ export default function Home() {
               </div>
             </section>
           )}
+
+          <section className="section-wrap products-section" id="shop" aria-labelledby="products-title">
+            <div className="section-heading product-heading">
+              <div><p className="eyebrow"><span></span> Curated essentials</p><h2 id="products-title">Recently Added Products</h2></div>
+              <Link className="text-link" to="/products">Browse &amp; filter all <span></span></Link>
+            </div>
+            {loading ? <ProductSkeleton count={8} /> : <ProductGrid products={latest} />}
+            <div className="center"><Link className="button button-outline" to="/products">Load more gear <span></span></Link></div>
+          </section>
         </>
       )}
 
       <section className="section-wrap service-strip" aria-label="Shopping benefits">
-        <article><span className="service-icon"><TruckIcon /></span><div><h3>Free express delivery</h3><p>On all orders above ₹999</p></div></article>
-        <article><span className="service-icon"><RotateCcwIcon /></span><div><h3>14-day easy returns</h3><p>Risk-free replacement guarantee</p></div></article>
-        <article><span className="service-icon"><CreditCardIcon /></span><div><h3>Pay your way</h3><p>UPI, Credit/Debit, EMI &amp; COD</p></div></article>
-        <article><span className="service-icon"><ShieldCheckIcon /></span><div><h3>Genuine warranty</h3><p>100% verified authentic tech</p></div></article>
+        <article><span className="service-icon"></span><div><h3>Free express delivery</h3><p>On all orders above ₹999</p></div></article>
+        <article><span className="service-icon"></span><div><h3>14-day easy returns</h3><p>Risk-free replacement guarantee</p></div></article>
+        <article><span className="service-icon"></span><div><h3>Pay your way</h3><p>UPI, Credit/Debit, EMI &amp; COD</p></div></article>
+        <article><span className="service-icon"></span><div><h3>Genuine warranty</h3><p>100% verified authentic tech</p></div></article>
       </section>
 
       <Newsletter />

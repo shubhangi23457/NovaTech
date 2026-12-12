@@ -95,9 +95,8 @@ describe('product details page', () => {
 });
 
 describe('home page', () => {
-  it('renders hero, tabbed product showcase, categories, and deal spotlight without crashing', async () => {
+  it('renders hero, flash deals, categories, and deal spotlight without crashing', async () => {
     mockCatalogFetch();
-    const user = userEvent.setup();
     renderWithProviders(
       <ErrorBoundary resetKey="/">
         <Home />
@@ -105,10 +104,9 @@ describe('home page', () => {
       { route: '/' }
     );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/technology that/i);
-    expect(await screen.findByRole('tab', { name: 'Flash Deals' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('heading', { name: 'Recently Added Products' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Find your frequency.' })).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Trending' }));
-    expect(screen.getByRole('tab', { name: 'Trending' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'The advantage of choosing NovaTech.' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
