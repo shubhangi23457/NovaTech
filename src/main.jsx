@@ -5,6 +5,7 @@ import App from './App.jsx';
 import './styles/style.css';
 import './styles/app.css';
 import './styles/seller.css';
+import './styles/mobile.css';
 
 // BASE_URL comes from VITE_BASE (see vite.config.js): "/" locally and on Vercel/Netlify, "/<repo>/" on GitHub Pages.
 const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';

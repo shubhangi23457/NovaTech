@@ -6,6 +6,7 @@ import { useTheme } from '../hooks/useTheme.js';
 import { useWishlist } from '../hooks/useWishlist.js';
 import { useStoredState } from '../hooks/useStoredState.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
+import { useMediaQuery } from '../hooks/useMediaQuery.js';
 import { getRewards, requestOrderReturn } from '../services/accountService.js';
 import { getUserPriceAlerts, removePriceAlert } from '../services/priceHistoryService.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
@@ -20,6 +21,7 @@ import OrderCard from '../components/OrderCard.jsx';
 import ProductGrid from '../components/ProductGrid.jsx';
 import Modal from '../components/Modal.jsx';
 import AddressForm, { EMPTY_ADDRESS, formatAddress } from '../components/AddressForm.jsx';
+import { BellIcon, ChevronLeftIcon, ChevronRightIcon, HeartIcon, PackageIcon, PinIcon, RefreshIcon, StarIcon, TagIcon, UserIcon } from '../components/Icons.jsx';
 
 const TABS = [
   ['profile', 'Profile'], ['orders', 'Orders & Tracking'], ['returns', 'Returns & Refund'],
@@ -235,7 +237,9 @@ export default function Account() {
   const { showToast } = useToast();
   const { items: wishItems } = useWishlist();
   const navigate = useNavigate();
+  const isMobile = useMediaQuery('(max-width: 767px)', false);
   const [tab, setTab] = useState('profile');
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
   const [orders, setOrders] = useStoredState(userKey(user.id, 'orders'), [], asArray);
 
   const requestReturn = (id, reason = 'Defect / Replacement') => {
@@ -247,6 +251,101 @@ export default function Account() {
   };
   const handleLogout = async () => { await logout(); showToast('Logged out.'); navigate('/'); };
 
+  const activeTabLabel = TABS.find(([k]) => k === tab)?.[1] || 'My Account';
+  const initials = (user.name || 'U').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const tabIcons = {
+    profile: UserIcon,
+    orders: PackageIcon,
+    returns: RefreshIcon,
+    recent: TagIcon,
+    alerts: BellIcon,
+    wishlist: HeartIcon,
+    rewards: StarIcon,
+    addresses: PinIcon,
+    preferences: UserIcon,
+  };
+
+  const renderTabPanel = () => (
+    <div className="account-tab-content" role="tabpanel">
+      {tab === 'profile' && <ProfileTab />}
+      {tab === 'orders' && <OrdersTab orders={orders} />}
+      {tab === 'returns' && <OrdersTab orders={orders} onReturn={requestReturn} returnsMode />}
+      {tab === 'recent' && <RecentTab />}
+      {tab === 'alerts' && <AlertsTab userId={user.id} />}
+      {tab === 'wishlist' && (
+        <>
+          <h3>Saved Wishlist</h3>
+          <p className="muted" style={{ marginBottom: 20 }}>Saved items ready for purchase.</p>
+          {wishItems.length === 0
+            ? <EmptyState title="Your wishlist is currently empty"><Link to="/products" className="button button-lime">Explore products</Link></EmptyState>
+            : <ProductGrid products={wishItems} />}
+        </>
+      )}
+      {tab === 'rewards' && <RewardsTab userId={user.id} />}
+      {tab === 'addresses' && <AddressesTab userId={user.id} />}
+      {tab === 'preferences' && <PreferencesTab userId={user.id} />}
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <div className="section-wrap account-page-wrap mobile-account-wrap">
+        {!mobileDetailOpen ? (
+          <>
+            <div className="mobile-account-header">
+              <h1>My Account</h1>
+            </div>
+            <div className="mobile-profile-card">
+              <div className="mobile-profile-avatar" aria-hidden="true">{initials}</div>
+              <div className="mobile-profile-meta">
+                <strong>{user.name}</strong>
+                <span>{user.email}</span>
+              </div>
+              <button
+                type="button"
+                className="mobile-profile-edit"
+                onClick={() => { setTab('profile'); setMobileDetailOpen(true); }}
+                aria-label="Edit profile"
+              >
+                Edit
+              </button>
+            </div>
+
+            <nav className="mobile-account-menu" aria-label="Account sections">
+              {TABS.filter(([key]) => key !== 'profile').map(([key, label]) => {
+                const Icon = tabIcons[key] || UserIcon;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="mobile-account-row"
+                    onClick={() => { setTab(key); setMobileDetailOpen(true); }}
+                  >
+                    <span className="mobile-account-row-icon"><Icon width="18" height="18" /></span>
+                    <span className="mobile-account-row-label">{label}</span>
+                    <ChevronRightIcon className="mobile-account-row-chevron" />
+                  </button>
+                );
+              })}
+              <button type="button" className="mobile-account-row mobile-account-logout" onClick={handleLogout}>
+                <span className="mobile-account-row-icon"><UserIcon width="18" height="18" /></span>
+                <span className="mobile-account-row-label">Logout</span>
+              </button>
+            </nav>
+          </>
+        ) : (
+          <div className="mobile-account-detail">
+            <button type="button" className="mobile-back-bar" onClick={() => setMobileDetailOpen(false)}>
+              <ChevronLeftIcon />
+              <span>{activeTabLabel}</span>
+            </button>
+            {renderTabPanel()}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="section-wrap account-page-wrap">
       <div className="section-heading"><div><p className="eyebrow"><span></span> Customer Portal</p><h2>My Account</h2></div></div>
@@ -257,25 +356,7 @@ export default function Account() {
           ))}
           <button type="button" style={{ marginTop: 15, color: '#e63946' }} onClick={handleLogout}>Logout</button>
         </div>
-        <div className="account-tab-content" role="tabpanel">
-          {tab === 'profile' && <ProfileTab />}
-          {tab === 'orders' && <OrdersTab orders={orders} />}
-          {tab === 'returns' && <OrdersTab orders={orders} onReturn={requestReturn} returnsMode />}
-          {tab === 'recent' && <RecentTab />}
-          {tab === 'alerts' && <AlertsTab userId={user.id} />}
-          {tab === 'wishlist' && (
-            <>
-              <h3>Saved Wishlist</h3>
-              <p className="muted" style={{ marginBottom: 20 }}>Saved items ready for purchase.</p>
-              {wishItems.length === 0
-                ? <EmptyState title="Your wishlist is currently empty"><Link to="/products" className="button button-lime">Explore products</Link></EmptyState>
-                : <ProductGrid products={wishItems} />}
-            </>
-          )}
-          {tab === 'rewards' && <RewardsTab userId={user.id} />}
-          {tab === 'addresses' && <AddressesTab userId={user.id} />}
-          {tab === 'preferences' && <PreferencesTab userId={user.id} />}
-        </div>
+        {renderTabPanel()}
       </div>
     </div>
   );

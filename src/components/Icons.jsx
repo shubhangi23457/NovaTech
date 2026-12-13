@@ -48,3 +48,66 @@ export const ArrowUpIcon = (p) => (
     <path d="M12 19V5" /><path d="m5 12 7-7 7 7" />
   </svg>
 );
+export const HomeIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...base} {...p}>
+    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z" />
+  </svg>
+);
+export const GridIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...base} {...p}>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+  </svg>
+);
+export const TagIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...base} {...p}>
+    <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z" />
+    <circle cx="7.5" cy="7.5" r="1.3" fill="currentColor" stroke="none" />
+  </svg>
+);
+export const PackageIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" {...base} {...p}>
+    <path d="m16.5 9.4-9-5.2" /><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+    <path d="M3.3 7 12 12l8.7-5" /><path d="M12 22V12" />
+  </svg>
+);
+export const ChevronRightIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" {...base} {...p}><path d="m9 18 6-6-6-6" /></svg>
+);
+export const ChevronLeftIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" {...base} {...p}><path d="m15 18-6-6 6-6" /></svg>
+);
+export const TrashIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="18" height="18" {...base} {...p}>
+    <path d="M3 6h18" /><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M10 11v6" /><path d="M14 11v6" />
+  </svg>
+);
+export const TruckIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="16" height="16" {...base} {...p}>
+    <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" />
+    <path d="M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.3-.7l-3.4-3.4a1 1 0 0 0-.7-.3H14" />
+    <circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" />
+  </svg>
+);
+export const ShieldIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="16" height="16" {...base} {...p}>
+    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" />
+  </svg>
+);
+export const RefreshIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="16" height="16" {...base} {...p}>
+    <path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M21 3v5h-5" />
+    <path d="M21 12a9 9 0 0 1-15 6.7L3 16" /><path d="M3 21v-5h5" />
+  </svg>
+);
+export const ListIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="16" height="16" {...base} {...p}>
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+  </svg>
+);
+export const MenuIcon = (p) => (
+  <svg viewBox="0 0 24 24" width="22" height="22" {...base} {...p}>
+    <path d="M3 6h18M3 12h18M3 18h18" />
+  </svg>
+);

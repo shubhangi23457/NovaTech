@@ -20,8 +20,9 @@ import ProductSkeleton from '../components/ProductSkeleton.jsx';
 import HeroCarousel from '../components/HeroCarousel.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import FormInput from '../components/FormInput.jsx';
-import { HeartIcon, StarIcon } from '../components/Icons.jsx';
+import { GridIcon, HeartIcon, StarIcon, TagIcon } from '../components/Icons.jsx';
 import { onImageError } from '../components/ProductCard.jsx';
+import { PLACEHOLDER_IMAGE } from '../utils/image.js';
 
 function useCountdownToMidnight() {
   const calc = () => {
@@ -136,7 +137,7 @@ export default function Home() {
 
   const userOrders = useMemo(() => (user?.id ? getOrders(user.id) : []), [user?.id, platform]);
 
-  const { deals, heroDeals, spotlight, trending, bestSellers, recommended, specialOffers, latest, categories, brands } = useMemo(() => {
+  const { deals, heroDeals, spotlight, trending, bestSellers, recommended, specialOffers, latest, categories, mobileCats, brands } = useMemo(() => {
     const discounted = sortProducts(products.filter((p) => p.discount > 0), 'discount');
     const newest = sortProducts(products, products.some((p) => p.createdAt) ? 'newest' : 'featured');
     const topRated = sortProducts(products.filter((p) => p.inStock), 'rating');
@@ -175,6 +176,15 @@ export default function Home() {
     const cats = [...new Set(products.map((p) => p.category))].slice(0, 4)
       .map((c) => ({ name: c, count: products.filter((p) => p.category === c).length }));
 
+    const mobileCatMap = new Map();
+    products.forEach((p) => {
+      if (!p.category) return;
+      if (!mobileCatMap.has(p.category)) {
+        mobileCatMap.set(p.category, { name: p.category, image: p.image || p.images?.[0] || '' });
+      }
+    });
+    const mobileCatsList = [...mobileCatMap.values()];
+
     const brandCounts = new Map();
     products.forEach((p) => { if (p.brand) brandCounts.set(p.brand, (brandCounts.get(p.brand) || 0) + 1); });
     const brandList = [...brandCounts.entries()]
@@ -192,6 +202,7 @@ export default function Home() {
       specialOffers: discounted.filter((p) => p.discount >= 12 || p.activeOffer).slice(0, 4),
       latest: newest.slice(0, 8),
       categories: cats,
+      mobileCats: mobileCatsList,
       brands: brandList,
     };
   }, [products, recentlyViewed, wishlist, userOrders]);
@@ -226,6 +237,29 @@ export default function Home() {
             : 'END OF SEASON EVENT · UP TO 40% OFF · FREE EXPRESS DELIVERY · NO COST EMI AVAILABLE · '}
         </div>
       </section>
+
+      {mobileCats.length > 0 && (
+        <section className="section-wrap mobile-cat-strip mobile-only" aria-label="Quick categories">
+          <div className="mobile-cat-scroll">
+            <Link to="/categories" className="mobile-cat-item">
+              <span className="mobile-cat-circle mobile-cat-icon"><GridIcon width="20" height="20" /></span>
+              <small>All</small>
+            </Link>
+            <Link to="/products?sort=discount" className="mobile-cat-item">
+              <span className="mobile-cat-circle mobile-cat-icon mobile-cat-deals"><TagIcon width="20" height="20" /></span>
+              <small>Deals</small>
+            </Link>
+            {mobileCats.map((c) => (
+              <Link key={c.name} to={`/products?category=${encodeURIComponent(c.name)}`} className="mobile-cat-item">
+                <span className="mobile-cat-circle">
+                  <img src={c.image || PLACEHOLDER_IMAGE} alt="" loading="lazy" onError={onImageError} />
+                </span>
+                <small>{c.name.replace('Mobile Accessories', 'Accessories')}</small>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="section-wrap premium-showcase" aria-labelledby="premium-title">
         <div className="section-heading"><div>

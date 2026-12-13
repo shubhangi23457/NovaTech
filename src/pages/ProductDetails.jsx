@@ -22,7 +22,7 @@ import ErrorMessage from '../components/ErrorMessage.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import ProductGrid from '../components/ProductGrid.jsx';
 import PriceHistoryChart from '../components/PriceHistoryChart.jsx';
-import { CompareIcon, HeartIcon, StarIcon } from '../components/Icons.jsx';
+import { CompareIcon, HeartIcon, RefreshIcon, ShieldIcon, StarIcon, TruckIcon } from '../components/Icons.jsx';
 import { onImageError } from '../components/ProductCard.jsx';
 import { PLACEHOLDER_IMAGE, compressImageFile } from '../utils/image.js';
 
@@ -203,6 +203,30 @@ export default function ProductDetails() {
     <div className="section-wrap product-page-wrap">
       <div className="product-detail-layout">
         <div className="product-gallery">
+          <div className="product-gallery-mobile-actions mobile-only">
+            <button
+              type="button"
+              className={`circle-button wishlist-btn ${saved ? 'saved' : ''}`}
+              aria-pressed={saved}
+              aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+              onClick={() => showToast(toggleWishlist(product) ? 'Saved to your wishlist.' : 'Removed from your wishlist.')}
+            >
+              <HeartIcon filled={saved} width="18" height="18" />
+            </button>
+            <button
+              type="button"
+              className={`circle-button ${compared ? 'chip-on' : ''}`}
+              aria-pressed={compared}
+              aria-label={compared ? 'Remove from comparison' : 'Add to comparison'}
+              onClick={() => {
+                const res = toggleCompare(product);
+                if (!res.ok && res.reason === 'limit') showToast('You can compare up to 4 products.');
+                else if (res.ok) showToast(res.added ? 'Added to comparison.' : 'Removed from comparison.');
+              }}
+            >
+              <CompareIcon width="16" height="16" />
+            </button>
+          </div>
           <img
             src={activeVariant?.image && imgIndex === 0 ? activeVariant.image : (displayImages[imgIndex] || product.image || PLACEHOLDER_IMAGE)}
             alt={product.name}
@@ -260,20 +284,26 @@ export default function ProductDetails() {
             </div>
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0', flexWrap: 'wrap' }}>
-            <div className="qty-control" style={{ height: 42 }}>
+          <div className="product-perks mobile-only">
+            <div><TruckIcon /> <span>{product.shipping || 'Free express delivery on orders above ₹999'}</span></div>
+            <div><ShieldIcon /> <span>{product.warranty || '1 Year Official Manufacturer Warranty'}</span></div>
+            <div><RefreshIcon /> <span>{product.returnPolicy || '14 Days Easy Replacement & Return'}</span></div>
+          </div>
+
+          <div className="product-detail-actions" style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '24px 0', flexWrap: 'wrap' }}>
+            <div className="qty-control product-action-qty" style={{ height: 42 }}>
               <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity" style={{ width: 36, height: '100%', fontSize: 18 }}>−</button>
               <span style={{ width: 40, fontSize: 14 }} aria-live="polite">{qty}</span>
               <button type="button" onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))} aria-label="Increase quantity" style={{ width: 36, height: '100%', fontSize: 18 }}>+</button>
             </div>
-            <button type="button" className="button button-lime" disabled={!effectiveInStock} onClick={add} style={{ flex: 1, minWidth: 140 }}>Add to Cart <span>+</span></button>
-            <button type="button" className="button button-dark" disabled={!effectiveInStock} onClick={() => { if (add()) navigate('/checkout'); }}>Buy Now</button>
-            <button type="button" className={`circle-button wishlist-btn ${saved ? 'saved' : ''}`} aria-pressed={saved} aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'} onClick={() => showToast(toggleWishlist(product) ? 'Saved to your wishlist.' : 'Removed from your wishlist.')}>
+            <button type="button" className="button button-lime product-action-add" disabled={!effectiveInStock} onClick={add} style={{ flex: 1, minWidth: 140 }}>Add to Cart <span>+</span></button>
+            <button type="button" className="button button-dark product-action-buy" disabled={!effectiveInStock} onClick={() => { if (add()) navigate('/checkout'); }}>Buy Now</button>
+            <button type="button" className={`circle-button wishlist-btn product-action-wish ${saved ? 'saved' : ''}`} aria-pressed={saved} aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'} onClick={() => showToast(toggleWishlist(product) ? 'Saved to your wishlist.' : 'Removed from your wishlist.')}>
               <HeartIcon filled={saved} width="18" height="18" />
             </button>
             <button
               type="button"
-              className={`button button-outline ${compared ? 'chip-on' : ''}`}
+              className={`button button-outline product-action-compare ${compared ? 'chip-on' : ''}`}
               aria-pressed={compared}
               onClick={() => {
                 const res = toggleCompare(product);

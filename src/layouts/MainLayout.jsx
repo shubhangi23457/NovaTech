@@ -9,6 +9,7 @@ import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import OfflineBanner from '../components/OfflineBanner.jsx';
 import ChatWidget from '../components/ChatWidget.jsx';
 import BackToTop from '../components/BackToTop.jsx';
+import MobileBottomNav from '../components/MobileBottomNav.jsx';
 
 export default function MainLayout() {
   const [panel, setPanel] = useState(null); // null | 'cart' | 'menu'
@@ -30,6 +31,7 @@ export default function MainLayout() {
       <MenuDrawer open={panel === 'menu'} onClose={close} />
       <BackToTop />
       <ChatWidget />
+      <MobileBottomNav />
     </>
   );
 }

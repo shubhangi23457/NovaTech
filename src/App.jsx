@@ -19,6 +19,7 @@ import PublicOnlyRoute from './components/PublicOnlyRoute.jsx';
 import LoadingSpinner from './components/LoadingSpinner.jsx';
 
 import Home from './pages/Home.jsx';
+import Categories from './pages/Categories.jsx';
 import Products from './pages/Products.jsx';
 import SearchResults from './pages/SearchResults.jsx';
 import ProductDetails from './pages/ProductDetails.jsx';
@@ -62,6 +63,7 @@ export default function App() {
                       <Routes>
                         <Route element={<MainLayout />}>
                           <Route index element={<Home />} />
+                          <Route path="categories" element={<Categories />} />
                           <Route path="products" element={<Products />} />
                           <Route path="products/:id" element={<ProductDetails />} />
                           <Route path="search" element={<SearchResults />} />

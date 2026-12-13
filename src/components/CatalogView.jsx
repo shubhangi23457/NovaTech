@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useProducts } from '../hooks/useProducts.js';
 import { useCatalogFilters } from '../hooks/useCatalogFilters.js';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll.js';
 import { useStoredState } from '../hooks/useStoredState.js';
 import { useMediaQuery } from '../hooks/useMediaQuery.js';
-import { activeFilterChips, applyCatalogQuery, removeChip } from '../utils/productUtils.js';
-import { FilterIcon } from './Icons.jsx';
+import { activeFilterChips, applyCatalogQuery, facetOptions, removeChip } from '../utils/productUtils.js';
+import { FilterIcon, GridIcon, ListIcon } from './Icons.jsx';
 import SearchBar from './SearchBar.jsx';
 import FilterSidebar from './FilterSidebar.jsx';
 import SortDropdown from './SortDropdown.jsx';
@@ -38,6 +38,12 @@ export default function CatalogView({ heading, eyebrow }) {
 
   // Filter panel: open by default on wide screens, closed (a drawer) on phones. It can always be closed again.
   const isWide = useMediaQuery('(min-width: 1024px)');
+  const { pathname } = useLocation();
+  const [mobileLayout, setMobileLayout] = useState(() => (pathname === '/search' ? 'list' : 'grid'));
+  useEffect(() => {
+    setMobileLayout(pathname === '/search' ? 'list' : 'grid');
+  }, [pathname]);
+  const quickCategories = useMemo(() => facetOptions(products, { ...filters, categories: [] }, 'categories').slice(0, 5), [products, filters]);
   const [filtersOpen, setFiltersOpen] = useState(isWide);
   useEffect(() => setFiltersOpen(isWide), [isWide]);
   const toggleRef = useRef(null);
@@ -84,7 +90,50 @@ export default function CatalogView({ heading, eyebrow }) {
                 <button type="button" className={infinite ? '' : 'active'} aria-pressed={!infinite} onClick={() => setViewMode('pages')}>Pages</button>
                 <button type="button" className={infinite ? 'active' : ''} aria-pressed={infinite} onClick={() => setViewMode('scroll')}>Infinite scroll</button>
               </div>
+              <div className="mobile-layout-toggle mobile-only" role="group" aria-label="Card layout">
+                <button type="button" className={mobileLayout === 'list' ? 'active' : ''} aria-pressed={mobileLayout === 'list'} aria-label="List view" onClick={() => setMobileLayout('list')}><ListIcon /></button>
+                <button type="button" className={mobileLayout === 'grid' ? 'active' : ''} aria-pressed={mobileLayout === 'grid'} aria-label="Grid view" onClick={() => setMobileLayout('grid')}><GridIcon width="16" height="16" /></button>
+              </div>
             </div>
+
+            {!loading && (
+              <div className="mobile-quick-filters mobile-only" aria-label="Quick filters">
+                <button
+                  type="button"
+                  className={`chip ${filters.discount === '10' ? 'chip-on' : ''}`}
+                  onClick={() => update({ discount: filters.discount === '10' ? '' : '10' })}
+                >
+                  10%+ Off
+                </button>
+                <button
+                  type="button"
+                  className={`chip ${filters.rating === '4' ? 'chip-on' : ''}`}
+                  onClick={() => update({ rating: filters.rating === '4' ? '' : '4' })}
+                >
+                  4★ &amp; up
+                </button>
+                <button
+                  type="button"
+                  className={`chip ${filters.inStock ? 'chip-on' : ''}`}
+                  onClick={() => update({ inStock: !filters.inStock })}
+                >
+                  In Stock
+                </button>
+                {quickCategories.map(({ value }) => {
+                  const active = filters.categories.includes(value);
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`chip ${active ? 'chip-on' : ''}`}
+                      onClick={() => update({ categories: active ? filters.categories.filter((c) => c !== value) : [...filters.categories, value] })}
+                    >
+                      {value}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {chips.length > 0 && (
               <div className="active-filters" aria-label="Active filters">
@@ -109,7 +158,7 @@ export default function CatalogView({ heading, eyebrow }) {
               </EmptyState>
             ) : (
               <>
-                <ProductGrid products={visible} className="product-grid catalog-grid" />
+                <ProductGrid products={visible} className={`product-grid catalog-grid ${mobileLayout === 'list' ? 'mobile-list-view' : ''}`} />
                 {infinite ? (
                   <div className="load-more">
                     <div ref={sentinelRef} aria-hidden="true" />

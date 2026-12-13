@@ -10,7 +10,7 @@ import { useToast } from '../hooks/useToast.js';
 import { getAddresses } from '../services/accountService.js';
 import { CATALOG_CATEGORIES } from '../services/productService.js';
 import { formatCategory } from '../utils/categories.js';
-import { BellIcon, CartIcon, CompareIcon, HeartIcon, PinIcon, SearchIcon, UserIcon } from './Icons.jsx';
+import { BellIcon, CartIcon, CompareIcon, HeartIcon, MenuIcon, PinIcon, SearchIcon, UserIcon } from './Icons.jsx';
 import ThemeIcon from './ThemeIcon.jsx';
 
 const NAV_CATEGORIES = [...new Set(CATALOG_CATEGORIES.map(formatCategory))];
@@ -56,6 +56,15 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
     <header className="site-header" id="top">
       <nav className="top-nav" aria-label="Primary navigation">
         <div className="top-nav-inner">
+          <button
+            type="button"
+            className="mobile-menu-trigger mobile-only"
+            aria-label="Open categories and menu"
+            onClick={onOpenMenu}
+          >
+            <MenuIcon />
+          </button>
+
           <Link className="brand" to="/" aria-label="NovaTech home">
             <span className="brand-mark" aria-hidden="true">N</span><span>NOVA<span>TECH</span></span>
           </Link>
@@ -82,7 +91,7 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
 
             {isAuthenticated ? (
               <>
-                <Link className="top-nav-link" to="/account">
+                <Link className="top-nav-link top-nav-account" to="/account">
                   <UserIcon />
                   <div><small>Hello, {user.name.split(' ')[0]}</small><strong>Account</strong></div>
                 </Link>
@@ -91,7 +100,7 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
                 </button>
               </>
             ) : (
-              <Link className="top-nav-link" to="/login">
+              <Link className="top-nav-link top-nav-account" to="/login">
                 <UserIcon />
                 <div><small>Hello, sign in</small><strong>Login</strong></div>
               </Link>
@@ -104,14 +113,14 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
             </Link>
 
             {isAuthenticated && (
-              <Link className="top-nav-link" to="/notifications" aria-label={`Notifications, ${unreadCount} unread`}>
+              <Link className="top-nav-link top-nav-alerts" to="/notifications" aria-label={`Notifications, ${unreadCount} unread`}>
                 <BellIcon />
                 <strong>Alerts</strong>
                 <b className={`count-badge ${unreadCount > 0 ? 'visible' : ''}`}>{unreadCount}</b>
               </Link>
             )}
 
-            <Link className="top-nav-link" to="/wishlist" aria-label={`Wishlist, ${wishCount} items`}>
+            <Link className="top-nav-link top-nav-wishlist" to="/wishlist" aria-label={`Wishlist, ${wishCount} items`}>
               <HeartIcon />
               <strong>Wishlist</strong>
               <b className="count-badge wishlist-count">{wishCount}</b>
