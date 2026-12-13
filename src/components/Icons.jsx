@@ -44,7 +44,7 @@ export const CompareIcon = (p) => (
   </svg>
 );
 export const ArrowUpIcon = (p) => (
-  <svg viewBox="0 0 24 24" width="18" height="18" {...base} strokeWidth={2.2} {...p}>
-    <path d="m18 15-6-6-6 6" />
+  <svg viewBox="0 0 24 24" width="20" height="20" {...base} strokeWidth={2.25} {...p}>
+    <path d="M12 19V5" /><path d="m5 12 7-7 7 7" />
   </svg>
 );

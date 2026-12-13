@@ -321,15 +321,26 @@ button:disabled, .button:disabled { opacity: .55; cursor: not-allowed; }
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--ink);
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: #141516;
   color: var(--lime);
   display: grid;
   place-items: center;
   box-shadow: var(--shadow-card);
   cursor: pointer;
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
 }
-.back-to-top:hover { transform: translateY(-2px); }
+.back-to-top:hover { transform: translateY(-2px); background: #232723; }
+.back-to-top:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+[data-theme="dark"] .back-to-top {
+  background: var(--lime);
+  color: #141516;
+  border-color: rgba(20, 21, 22, .22);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .55);
+}
+[data-theme="dark"] .back-to-top:hover {
+  background: var(--lime-hover);
+}
 @media (max-width: 767px) { .back-to-top { bottom: 14px; left: 14px; } }
 
 /* Auto-rotating Hero Deals Carousel */
