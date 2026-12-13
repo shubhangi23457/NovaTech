@@ -2,8 +2,10 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Route, Routes } from 'react-router-dom';
+import Home from '../pages/Home.jsx';
 import SearchResults from '../pages/SearchResults.jsx';
 import ProductDetails from '../pages/ProductDetails.jsx';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { __resetProductCache } from '../services/productService.js';
 import { mockCatalogFetch } from './fixtures.js';
 import { renderWithProviders } from './utils.jsx';
@@ -89,5 +91,22 @@ describe('product details page', () => {
     mockCatalogFetch();
     renderWithProviders(<Tree />, { route: '/products/999' });
     expect(await screen.findByText('Product not found')).toBeInTheDocument();
+  });
+});
+
+describe('home page', () => {
+  it('renders hero, flash deals, categories, and deal spotlight without crashing', async () => {
+    mockCatalogFetch();
+    renderWithProviders(
+      <ErrorBoundary resetKey="/">
+        <Home />
+      </ErrorBoundary>,
+      { route: '/' }
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/technology that/i);
+    expect(await screen.findByRole('heading', { name: 'Recently Added Products' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Find your frequency.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'The advantage of choosing NovaTech.' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

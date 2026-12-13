@@ -1,11 +1,15 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { useProducts } from '../hooks/useProducts.js';
+import { useCompare } from '../hooks/useCompare.js';
+import { useNotifications } from '../hooks/useNotifications.js';
 import SidePanel from './SidePanel.jsx';
 
 export default function MenuDrawer({ open, onClose }) {
   const { isAuthenticated, user, logout } = useAuth();
   const { products } = useProducts();
+  const { count: compareCount } = useCompare();
+  const { unreadCount } = useNotifications();
   const categories = [...new Set(products.map((p) => p.category))].sort();
 
   return (
@@ -26,6 +30,7 @@ export default function MenuDrawer({ open, onClose }) {
           {isAuthenticated ? (
             <>
               <Link to="/account" onClick={onClose}>My account</Link>
+              <Link to="/notifications" onClick={onClose}>Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}</Link>
               <Link to="/orders" onClick={onClose}>Returns &amp; orders</Link>
               <button type="button" className="link-button" onClick={() => { logout(); onClose(); }}>Logout</button>
             </>
@@ -35,6 +40,7 @@ export default function MenuDrawer({ open, onClose }) {
               <Link to="/register" onClick={onClose}>Create account</Link>
             </>
           )}
+          <Link to="/compare" onClick={onClose}>Compare products{compareCount > 0 ? ` (${compareCount})` : ''}</Link>
           <Link to="/wishlist" onClick={onClose}>Wishlist</Link>
           <Link to="/seller" onClick={onClose}>Sell Your Product</Link>
           <Link to="/policies" onClick={onClose}>Store policies</Link>

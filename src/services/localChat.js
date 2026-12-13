@@ -1,5 +1,7 @@
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { normalizeQuery } from '../utils/productUtils.js';
+import { extractProductSpecs } from '../utils/specs.js';
+import { getPersonalizedRecommendations } from './recommendationService.js';
 import { parseBudget } from './chatContext.js';
 
 const STOP_WORDS = new Set([
@@ -11,8 +13,9 @@ const STOP_WORDS = new Set([
   'product', 'products', 'options', 'option', 'would', 'could', 'should', 'like', 'get', 'me',
   'how', 'when', 'where', 'why', 'who', 'your', 'our', 'their', 'into', 'here', 'help', 'info',
   'details', 'detail', 'compare', 'versus', 'vs', 'top', 'rated', 'popular', 'students', 'student',
-  'work', 'office', 'gaming', 'daily', 'use', 'affordable', 'expensive', 'premium', 'discount',
+  'work', 'office', 'daily', 'use', 'affordable', 'expensive', 'premium', 'discount',
   'discounts', 'deal', 'deals', 'offer', 'offers', 'sale', 'all', 'list', 'see', 'available',
+  'these', 'two', 'between', 'specs', 'specification', 'specifications',
 ]);
 
 const SYNONYMS = {
@@ -24,15 +27,21 @@ const SYNONYMS = {
   notebooks: ['laptop', 'laptops'],
   macbook: ['laptop', 'apple'],
   ultrabook: ['laptop'],
+  programming: ['laptop', 'laptops'],
+  coding: ['laptop', 'laptops'],
+  developer: ['laptop', 'laptops'],
   ipad: ['tablet', 'tablets'],
   earphone: ['earbuds', 'audio', 'accessories'],
   earphones: ['earbuds', 'audio', 'accessories'],
-  headphone: ['earbuds', 'audio', 'accessories'],
-  headphones: ['earbuds', 'audio', 'accessories'],
-  headset: ['earbuds', 'audio', 'accessories'],
+  headphone: ['earbuds', 'audio', 'accessories', 'wireless'],
+  headphones: ['earbuds', 'audio', 'accessories', 'wireless'],
+  headset: ['earbuds', 'audio', 'accessories', 'gaming'],
   smartwatch: ['watch', 'watches'],
   smartwatches: ['watch', 'watches'],
   accessory: ['accessories'],
+  camera: ['smartphone', 'smartphones', 'mp', 'camera'],
+  photography: ['smartphone', 'smartphones', 'camera'],
+  gaming: ['laptop', 'earbuds', 'accessories', 'gaming'],
 };
 
 const SENSITIVE_RE = /\b(?:\d[ -]*?){13,19}\b|\b(?:otp|pin|cvv|password|passcode)\s*[:=]?\s*\S+/i;
@@ -62,11 +71,25 @@ function formatProductLine(p) {
   return `- [${p.name}](/products/${p.id}) — **${parts[0]}** (${parts.slice(1).join(' · ')})`;
 }
 
+function matchCoupons(q, coupons = []) {
+  if (!/\b(coupon|coupons|promo|voucher|discount code|offer code)\b/.test(q)) return null;
+  if (!coupons.length) {
+    return 'There are no active coupons right now, or visit [Checkout](/cart) to check applicable deals.';
+  }
+  return [
+    '**Available NovaTech Coupons:**',
+    ...coupons.slice(0, 5).map((c) => `- **${c.code}** — ${c.description}${c.eligible === false && c.reason ? ` _(${c.reason})_` : ''}`),
+    'Apply any eligible code directly in [Cart & Checkout](/cart).',
+  ].join('\n');
+}
+
+
 function matchPolicy(q) {
   const hasProductHint = /\b(phone|phones|smartphone|laptop|tablet|watch|earbud|headphone|product|under|below|budget)\b/.test(q);
   const explicitPolicy = /\b(policy|policies|return|refund|exchange|shipping|delivery|payment|pay|upi|cod|emi|cancel|cancellation|warranty|guarantee|privacy|security|ssl|fssai)\b/.test(q);
   if (!explicitPolicy) return null;
   // Let combined product+budget queries like "laptop under 50000" go to product search unless a policy word dominates
+
   if (hasProductHint && parseBudget(q) && !/\b(policy|return|refund|exchange|shipping|delivery|payment|pay|upi|cod|emi|cancel|warranty)\b/.test(q)) {
     return null;
   }
@@ -121,7 +144,7 @@ function matchPolicy(q) {
   if (/\b(security|ssl|privacy|data)\b/.test(q)) {
     return [
       '**Security & Privacy**',
-      '- All payments use **256-bit SSL encryption**, and full card credentials are never stored.',
+      '- All payments use **256-bit SSL encryption**, and raw card credentials are never stored.',
       '- NovaTech does not sell or trade your personal data.',
       'Read our [Security Policy](/policies?policy=security) and [Privacy Policy](/policies?policy=privacy).',
     ].join('\n');
@@ -134,18 +157,31 @@ function matchPolicy(q) {
   return 'You can read all store policies — returns, payments, shipping, cancellation, security, and privacy — on our [Store Policies](/policies?policy=returns) page.';
 }
 
-function matchAccountNavigation(q) {
-  if (/\b(track|tracking|where is my order|order status|my orders?|orders page)\b/.test(q)) {
-    return 'I cannot see your personal order details directly, but you can check live order status, track shipments, or cancel before dispatch on your [Orders](/orders) page.';
+function matchAccountNavigation(q, orders = []) {
+  if (/\b(track|tracking|where is my.*order|latest order|order status|my orders?|orders page)\b/.test(q)) {
+    if (Array.isArray(orders) && orders.length > 0) {
+      const latest = orders[0];
+      return [
+        `Your latest order is **#${latest.id}** (${latest.date}):`,
+        `- **Status:** ${latest.status} (Stage ${latest.trackingStep || 1} of 6)`,
+        latest.estimatedDelivery ? `- **Estimated Delivery:** ${latest.estimatedDelivery}` : null,
+        `- **Total:** ${formatCurrency(latest.total)} via ${latest.paymentMethod}`,
+        'View the full timeline on your [Orders](/orders) page.',
+      ].filter(Boolean).join('\n');
+    }
+    return 'I cannot see your personal order details right now (sign in to view live order status), or open your [Orders](/orders) page to track shipments.';
   }
   if (/\b(my cart|view cart|shopping cart|checkout|bag)\b/.test(q)) {
-    return 'Open your [Cart](/cart) to review items, adjust quantities, or proceed to checkout. Orders above **₹999** qualify for **Free Express Shipping**.';
+    return 'Open your [Cart](/cart) to review items, apply coupons, or proceed to checkout. Orders above **₹999** qualify for **Free Express Shipping**.';
   }
   if (/\b(wishlist|saved items|favorites|favourites)\b/.test(q)) {
     return 'View and manage your saved products anytime on your [Wishlist](/wishlist) page.';
   }
   if (/\b(my account|profile|addresses|saved address|sign in|login|register)\b/.test(q)) {
-    return 'Manage your profile and saved addresses from your [Account](/account) page.';
+    return 'Manage your profile, saved addresses, and rewards from your [Account](/account) page.';
+  }
+  if (/\b(notifications?|alerts?)\b/.test(q)) {
+    return 'Check order updates, price drops, and back-in-stock alerts in your [Notification Center](/notifications).';
   }
   return null;
 }
@@ -162,7 +198,7 @@ function scoreProducts(products, terms) {
       let score = 0;
       for (const term of terms) {
         const forms = expandTerm(term);
-        if (forms.some((f) => hasWord(catAndTags, f) || catAndTags.includes(f) && f.length >= 5)) score += 5;
+        if (forms.some((f) => hasWord(catAndTags, f) || (catAndTags.includes(f) && f.length >= 5))) score += 5;
         else if (forms.some((f) => hasWord(titleAndBrand, f))) score += 3;
         else if (forms.some((f) => hasWord(desc, f))) score += 1;
       }
@@ -187,7 +223,7 @@ function sortByIntent(list, q) {
 
 function inferTopicFromHistory(messages, currentTerms, budget, q) {
   if (currentTerms.length > 0 || !Array.isArray(messages) || messages.length < 2) return currentTerms;
-  if (!budget && !/\b(cheap|cheaper|cheapest|expensive|better|best|top|in stock|available)\b/.test(q)) return currentTerms;
+  if (!budget && !/\b(cheap|cheaper|cheapest|expensive|better|best|top|in stock|available|compare)\b/.test(q)) return currentTerms;
   if (/\b(something|anything)\b/.test(q)) return currentTerms;
   for (let i = messages.length - 2; i >= Math.max(0, messages.length - 4); i -= 1) {
     const m = messages[i];
@@ -199,14 +235,46 @@ function inferTopicFromHistory(messages, currentTerms, budget, q) {
   return currentTerms;
 }
 
+function formatComparisonReply(a, b) {
+  const sa = extractProductSpecs(a);
+  const sb = extractProductSpecs(b);
+  const lines = [
+    `**Comparing [${a.name}](/products/${a.id}) vs [${b.name}](/products/${b.id}):**`,
+    `- **Price:** ${formatCurrency(a.price)} vs ${formatCurrency(b.price)}`,
+    `- **Rating:** ${a.rating != null ? `${a.rating}★` : 'n/a'} vs ${b.rating != null ? `${b.rating}★` : 'n/a'}`,
+    `- **Brand:** ${a.brand || 'n/a'} vs ${b.brand || 'n/a'}`,
+    `- **Availability:** ${a.inStock ? 'In stock' : 'Out of stock'} vs ${b.inStock ? 'In stock' : 'Out of stock'}`,
+  ];
+  if (sa.ram || sb.ram) lines.push(`- **RAM:** ${sa.ram || '—'} vs ${sb.ram || '—'}`);
+  if (sa.storage || sb.storage) lines.push(`- **Storage:** ${sa.storage || '—'} vs ${sb.storage || '—'}`);
+  if (sa.processor || sb.processor) lines.push(`- **Processor:** ${sa.processor || '—'} vs ${sb.processor || '—'}`);
+  if (sa.battery || sb.battery) lines.push(`- **Battery:** ${sa.battery || '—'} vs ${sb.battery || '—'}`);
+  lines.push('Open the full side-by-side table on [Compare](/compare).');
+  return lines.join('\n');
+}
+
+function matchComparison(q, products, compareItems = [], terms = []) {
+  if (!/\b(compare|versus|vs)\b/.test(q)) return null;
+  const mentioned = products.filter((p) => q.includes(String(p.name || '').toLowerCase()) && String(p.name || '').length >= 4);
+  if (mentioned.length >= 2) return formatComparisonReply(mentioned[0], mentioned[1]);
+  if (compareItems.length >= 2) return formatComparisonReply(compareItems[0], compareItems[1]);
+  if (terms.length > 0) {
+    const scored = scoreProducts(products, terms).sort((a, b) => b.score - a.score).map((x) => x.p);
+    if (scored.length >= 2) return formatComparisonReply(scored[0], scored[1]);
+  }
+  const topTwo = products.filter((p) => p.inStock).slice(0, 2);
+  if (topTwo.length >= 2) return formatComparisonReply(topTwo[0], topTwo[1]);
+  return 'Select 2 to 4 items with the Compare button and view them side-by-side on [Compare](/compare).';
+}
+
 /**
- * Built-in shopping assistant that answers directly from the live NovaTech catalog and store
- * policies without requiring an external API key.
+ * Built-in shopping assistant that answers directly from the live NovaTech catalog,
+ * authenticated customer orders, active coupons, and store policies without requiring an API key.
  */
-export function askLocalAssistant({ messages = [], products = [], query } = {}) {
+export function askLocalAssistant({ messages = [], products = [], query, orders = [], coupons = [], compareItems = [], recentlyViewed = [] } = {}) {
   const lastUser = [...messages].reverse().find((m) => m?.role === 'user' && typeof m.text === 'string');
   const raw = String(query ?? lastUser?.text ?? '').trim();
-  if (!raw) return 'Ask me about products, budgets, deals, returns, delivery, or payments!';
+  if (!raw) return 'Ask me about products, specs, comparisons, budgets, coupons, orders, or policies!';
 
   if (SENSITIVE_RE.test(raw)) {
     return 'Please do not share passwords, OTPs, PINs, or card numbers here. I can help you find products or answer store policy questions safely.';
@@ -217,14 +285,17 @@ export function askLocalAssistant({ messages = [], products = [], query } = {}) 
   if (GREETING_RE.test(q) || CAPABILITY_RE.test(q)) {
     return [
       'Hi! I am **Nova**, NovaTech’s shopping assistant. I can help you with:',
-      '- Finding products by category or budget (e.g. **phones under ₹20,000** or **laptops**)',
-      '- Checking **deals & top-rated items** across the catalog',
-      '- Store policies for **returns**, **payments**, **delivery**, and **warranty**',
+      '- Finding products by category, use case, or budget (e.g. **laptop under ₹50,000 for programming**)',
+      '- **Comparing products** side-by-side and checking **specs & stock**',
+      '- **Active coupons**, **your order status**, and store **returns/payment/delivery** policies',
       'Or jump straight to [All Products](/products).',
     ].join('\n');
   }
 
-  const accountReply = matchAccountNavigation(q);
+  const couponReply = matchCoupons(q, coupons);
+  if (couponReply) return couponReply;
+
+  const accountReply = matchAccountNavigation(q, orders);
   if (accountReply) return accountReply;
 
   const policyReply = matchPolicy(q);
@@ -240,14 +311,39 @@ export function askLocalAssistant({ messages = [], products = [], query } = {}) 
   const wantsDeals = /\b(discount|discounts|deal|deals|offer|offers|sale)\b/.test(q);
   const wantsBrowse = /\b(all products|catalog|catalogue|browse|what do you sell|popular|featured|top rated|best rated|cheapest|recommend)\b/.test(q);
 
-  // Check if the user asked about a specific product by name
+  const compareReply = matchComparison(q, products, compareItems, terms);
+  if (compareReply) return compareReply;
+
+  // Contextual personalized recommendations if user asks generally ("recommend something for me")
+  if (/\b(for me|personalized|personal|based on my)\b/.test(q) && (recentlyViewed.length > 0 || orders.length > 0)) {
+    const recs = getPersonalizedRecommendations({ products, recentlyViewed, orders, limit: 4 });
+    if (recs.length > 0) {
+      return [
+        'Here are personalized picks based on your recent activity:',
+        ...recs.map(formatProductLine),
+        'Explore more on [All Products](/products).',
+      ].join('\n');
+    }
+  }
+
+  // Exact product details / specs question
   const exactProduct = products.find((p) => q.includes(String(p.name || '').toLowerCase()) && String(p.name || '').length >= 4);
   if (exactProduct && terms.length >= 2) {
+    const specs = extractProductSpecs(exactProduct);
+    const specParts = [
+      specs.ram && `RAM: ${specs.ram}`,
+      specs.storage && `Storage: ${specs.storage}`,
+      specs.processor && `Processor: ${specs.processor}`,
+      specs.battery && `Battery: ${specs.battery}`,
+      specs.display && `Display: ${specs.display}`,
+      specs.camera && `Camera: ${specs.camera}`,
+    ].filter(Boolean);
     const details = [
       `[${exactProduct.name}](/products/${exactProduct.id}) by **${exactProduct.brand || 'NovaTech'}** (${exactProduct.category}):`,
       `- **Price:** ${formatCurrency(exactProduct.price)}${exactProduct.discount > 0 ? ` (**${exactProduct.discount}% off**)` : ''}`,
       `- **Rating & Stock:** ${exactProduct.rating != null ? `${exactProduct.rating}★` : 'Not rated yet'} · **${exactProduct.inStock ? 'In stock' : 'Out of stock'}**`,
     ];
+    if (specParts.length) details.push(`- **Specs:** ${specParts.join(' · ')}`);
     if (exactProduct.description) details.push(`- ${exactProduct.description.slice(0, 140)}${exactProduct.description.length > 140 ? '…' : ''}`);
     if (exactProduct.warranty) details.push(`- **Warranty:** ${exactProduct.warranty}`);
     return details.join('\n');
@@ -299,8 +395,8 @@ export function askLocalAssistant({ messages = [], products = [], query } = {}) 
 
   return [
     'I could not find an exact match for that in our catalog.',
-    '- Try searching by category or budget, like **phones under ₹20,000**, **laptops**, **watches**, or **deals**.',
-    '- Or ask about **returns**, **payments**, **delivery**, or **warranty**.',
+    '- Try searching by category or budget, like **phones under ₹20,000**, **laptops for programming**, **watches**, or **coupons**.',
+    '- Or ask about **returns**, **payments**, **delivery**, or **your latest order**.'
     'You can also explore [All Products](/products).',
   ].join('\n');
 }

@@ -1,8 +1,8 @@
-import { canCancel, nextStatuses } from '../../services/sellerService.js';
+import { canCancel, nextTrackingStatuses } from '../../services/sellerService.js';
 
-/** "Update status" menu + Cancel button for one order (used by the orders table and the order page). */
+/** "Update status" menu + Cancel button for one order (6-stage tracking pipeline). */
 export default function OrderActions({ order, onStatus, onCancel }) {
-  const next = nextStatuses(order.status);
+  const next = nextTrackingStatuses(order.status);
   return (
     <div className="row-actions">
       <select aria-label={`Update status of order ${order.id}`} value="" disabled={!next.length} onChange={(e) => e.target.value && onStatus(order, e.target.value)}>

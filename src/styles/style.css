@@ -3919,162 +3919,120 @@ body, header, footer, .product-card, .side-panel, .modal-box, .sec-nav-link, but
 }
 
 /* ==========================================================================
-   MOBILE FIRST LAYOUT RESTRUCTURE (Max Width: 767px)
+   MOBILE LAYOUT OVERRIDES (Max Width: 767px) — leaves 768px+ & 1024px+ untouched
    ========================================================================== */
-
-/* Mobile elements hidden by default (Desktop view) */
-.mobile-deliver-to,
-.mobile-bottom-nav {
-    display: none;
-}
-
 @media (max-width: 767px) {
-    /* 1. Header (Deliver To & Search) */
-    .site-header .brand,
-    .site-header .top-nav-actions,
-    .secondary-nav {
-        display: none !important;
-    }
-
+    /* 1. Two-row mobile header: brand + icons + hamburger on row 1, full-width search on row 2 */
     .top-nav-inner {
-        flex-direction: column !important;
-        padding: 12px 16px !important;
-        gap: 12px !important;
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        gap: 6px;
     }
 
-    .mobile-deliver-to {
-        display: flex !important;
-        align-items: center;
-        width: 100%;
-        padding: 12px 14px;
-        background: var(--nav-bg-secondary);
-        color: var(--nav-text);
-        border-radius: 6px;
+    .top-nav .brand {
+        margin-right: auto;
+        font-size: 14px;
+        gap: 5px;
+        padding: 3px 4px;
+    }
+
+    .top-nav .brand-mark {
+        width: 24px;
+        height: 24px;
         font-size: 13px;
     }
 
+    .top-nav-actions {
+        order: 1;
+        gap: 2px;
+    }
+
+    .top-nav-logout {
+        display: none; /* available in MenuDrawer & Account on mobile */
+    }
+
+    .top-nav-link {
+        padding: 5px;
+    }
+
+    .top-nav-link svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .mobile-toggle {
+        order: 2;
+    }
+
     .nav-search {
-        width: 100% !important;
-        max-width: 100% !important;
-        height: 48px !important;
+        order: 3;
+        flex: 1 0 100%;
+        max-width: 100%;
+        height: 40px;
     }
 
-    /* 2. Hero Grid (Ads and deals of the day) */
-    .hero {
-        grid-template-columns: 1.5fr 1fr !important;
-        gap: 12px !important;
-        padding: 16px !important;
-        align-items: stretch !important;
+    /* 2. Remove "The advantage of choosing NovaTech." on mobile only */
+    .premium-showcase {
+        display: none;
     }
 
-    .hero-copy {
-        background: var(--surface);
-        padding: 16px;
-        border-radius: 12px;
-        box-shadow: var(--shadow-card);
+    /* 3. Clean mobile hero, headings, product grid, and deal actions */
+    .section-heading {
+        flex-wrap: wrap;
+        gap: 12px;
     }
 
-    .hero-copy h1 {
-        font-size: 24px !important;
-        margin-bottom: 8px;
-    }
-    
-    .hero-text, .trust-row, .hero-highlights {
-        display: none !important; /* simplify copy card for mobile */
+    .trust-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 22px;
     }
 
-    .hero-art {
-        height: auto !important;
-        background: var(--surface) !important;
-        border-radius: 12px !important;
-        box-shadow: var(--shadow-card) !important;
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        padding: 12px !important;
+    .trust-row div {
+        padding-right: 8px;
     }
 
-    .hero-product-card img {
-        position: relative !important;
-        width: 100% !important;
-        height: auto !important;
-        transform: none !important;
-    }
-
-    .orb, .hero-label, .hero-status {
-        display: none !important; /* Hide decorative elements in narrow card */
-    }
-
-    /* 3. Premium Showcase (Row of 3 small rectangular cards) */
-    .premium-grid {
-        grid-template-columns: repeat(3, 1fr) !important;
-        gap: 8px !important;
-        padding: 0 16px !important;
-        margin-top: -16px;
-    }
-    
-    .premium-card {
-        padding: 12px !important;
-        min-height: 80px !important;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-    }
-
-    .premium-card p {
-        display: none; /* Hide description on mobile to keep them small */
-    }
-
-    .premium-card strong {
-        font-size: 11px;
-    }
-
-    .section-heading.premium-showcase {
-        display: none; /* Hide the title of premium section to match wireframe */
-    }
-
-    /* 4. Fixed Bottom Navigation Bar */
-    body {
-        padding-bottom: 70px !important; /* Space for bottom nav */
-    }
-
-    .mobile-bottom-nav {
-        display: flex !important;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: 60px;
-        background: var(--white);
-        box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-        justify-content: space-around;
-        align-items: center;
-        z-index: 100;
-        border-top: 1px solid var(--line);
-    }
-
-    .bottom-nav-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        color: var(--soft-ink);
+    .hero-highlights {
+        gap: 6px;
+        margin-top: 14px;
         font-size: 10px;
-        text-transform: capitalize;
-        font-weight: 600;
-        text-decoration: none;
-        border: none;
-        background: transparent;
-        cursor: pointer;
-        padding: 8px;
     }
 
-    .bottom-nav-item.active,
-    .bottom-nav-item:hover {
-        color: var(--ink);
+    .hero-highlights span {
+        padding: 6px 10px;
+    }
+
+    .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .price-row {
+        flex-wrap: wrap;
+        gap: 4px 6px;
+    }
+
+    .price-line {
+        flex-wrap: wrap;
+    }
+
+    .deal-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .chat-panel {
+        width: min(calc(100vw - 24px), 380px);
+        height: min(520px, calc(100vh - 96px));
+    }
+}
+
+@media (max-width: 419px) {
+    .top-nav-compare {
+        display: none; /* keep row 1 on a single line at 320px */
     }
 }
 /* ---- Search results: tile (grid) view ---- */

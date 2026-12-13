@@ -4,7 +4,7 @@
  *  - Product API + product images (dummyjson): network first, fall back to the last copy.
  *  - Everything else (checkout data lives in localStorage anyway) is left to the browser.
  * Bump VERSION to drop old caches. Works under any base path because every URL is built from the SW scope. */
-const VERSION = 'novatech-v1';
+const VERSION = 'novatech-v2';
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 const MAX_RUNTIME_ENTRIES = 120;

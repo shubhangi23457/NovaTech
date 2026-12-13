@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../hooks/useAuth.js';
 import { useStoredState } from '../hooks/useStoredState.js';
 import { userKey } from '../utils/storage.js';
+import { useCompare } from '../hooks/useCompare.js';
+import { useRecentlyViewed } from '../hooks/useRecentlyViewed.js';
+import { getOrders } from '../services/accountService.js';
+import { getAvailableCoupons } from '../services/couponService.js';
 import { getProducts } from '../services/productService.js';
 import { buildSystemInstruction } from '../services/chatContext.js';
 import { askGemini, chatErrorMessage, getApiKey } from '../services/geminiService.js';
@@ -22,6 +26,8 @@ const sanitizeChat = (raw) => (Array.isArray(raw) ? raw : [])
 
 export default function ChatPanel({ open, onClose }) {
   const { user } = useAuth();
+  const { items: compareItems } = useCompare();
+  const { items: recentlyViewed } = useRecentlyViewed();
   const [messages, setMessages] = useStoredState(userKey(user?.id, 'chat'), [], sanitizeChat);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -54,9 +60,11 @@ export default function ChatPanel({ open, onClose }) {
     try {
       const products = await getProducts().catch(() => []); // catalog is cached after the first load
       if (controller.signal.aborted) return;
+      const orders = user?.id ? getOrders(user.id) : [];
+      const coupons = getAvailableCoupons(50000, user?.id);
       const reply = getApiKey()
-        ? await askGemini({ messages: history, systemInstruction: buildSystemInstruction({ products, query: text }), signal: controller.signal })
-        : askLocalAssistant({ messages: history, products, query: text });
+        ? await askGemini({ messages: history, systemInstruction: buildSystemInstruction({ products, query: text, orders, coupons }), signal: controller.signal })
+        : askLocalAssistant({ messages: history, products, query: text, orders, coupons, compareItems, recentlyViewed });
       setMessages((prev) => [...prev, { id: uid(), role: 'bot', text: reply }].slice(-MAX_SAVED));
     } catch (err) {
       if (err?.name === 'AbortError') return; // chat cleared or page closed
@@ -65,7 +73,7 @@ export default function ChatPanel({ open, onClose }) {
       sendingRef.current = false;
       setSending(false);
     }
-  }, [setMessages]);
+  }, [setMessages, user?.id, compareItems, recentlyViewed]);
 
   const retry = () => {
     const last = [...messagesRef.current].reverse().find((m) => m.role === 'user');

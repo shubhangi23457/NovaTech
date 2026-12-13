@@ -8,6 +8,7 @@ import ScrollToTop from '../components/ScrollToTop.jsx';
 import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import OfflineBanner from '../components/OfflineBanner.jsx';
 import ChatWidget from '../components/ChatWidget.jsx';
+import BackToTop from '../components/BackToTop.jsx';
 
 export default function MainLayout() {
   const [panel, setPanel] = useState(null); // null | 'cart' | 'menu'
@@ -27,6 +28,7 @@ export default function MainLayout() {
       <Footer />
       <CartDrawer open={panel === 'cart'} onClose={close} />
       <MenuDrawer open={panel === 'menu'} onClose={close} />
+      <BackToTop />
       <ChatWidget />
     </>
   );

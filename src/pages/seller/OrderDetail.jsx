@@ -5,13 +5,11 @@ import { useToast } from '../../hooks/useToast.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatDate } from '../../utils/formatDate.ts';
+import { TRACKING_STAGES, trackingStepOf } from '../../services/sellerService.js';
 import EmptyState from '../../components/EmptyState.jsx';
 import StatusBadge from '../../components/seller/StatusBadge.tsx';
 import OrderActions from '../../components/seller/OrderActions.jsx';
 import CancelOrderModal from '../../components/seller/CancelOrderModal.jsx';
-
-const STEPS = ['Pending', 'Processing', 'Shipped', 'Delivered'];
-
 /** One order in detail. The id comes from the URL (/seller/dashboard/orders/:id), a dynamic route param. */
 export default function OrderDetail() {
   const { id } = useParams();
@@ -30,7 +28,7 @@ export default function OrderDetail() {
   }
 
   const cancelled = order.status === 'Cancelled';
-  const step = STEPS.indexOf(order.status);
+  const step = trackingStepOf(order.status) - 1;
   const units = order.items.reduce((n, i) => n + i.quantity, 0);
 
   return (
@@ -45,7 +43,7 @@ export default function OrderDetail() {
       </div>
 
       <ol className={`order-timeline ${cancelled ? 'is-cancelled' : ''}`} aria-label="Order progress">
-        {STEPS.map((label, i) => (
+        {TRACKING_STAGES.map((label, i) => (
           <li key={label} className={!cancelled && i <= step ? 'done' : ''} aria-current={!cancelled && i === step ? 'step' : undefined}>
             <span className="dot" aria-hidden="true">{!cancelled && i <= step ? '✓' : i + 1}</span>{label}
           </li>

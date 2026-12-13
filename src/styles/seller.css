@@ -77,13 +77,13 @@
 .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(127, 127, 127, .18); white-space: nowrap; }
 .badge-delivered, .badge-active, .badge-in-stock, .badge-synced { background: rgba(77, 154, 0, .18); color: #2f5c00; }
 .badge-pending, .badge-low-stock, .badge-local-only { background: rgba(246, 181, 29, .26); color: #6b4c00; }
-.badge-processing, .badge-simulated { background: rgba(59, 130, 246, .16); color: #1a4fb0; }
-.badge-shipped { background: rgba(139, 92, 246, .16); color: #5a2fc4; }
+.badge-processing, .badge-simulated, .badge-order-confirmed { background: rgba(59, 130, 246, .16); color: #1a4fb0; }
+.badge-shipped, .badge-packed, .badge-out-for-delivery { background: rgba(139, 92, 246, .16); color: #5a2fc4; }
 .badge-cancelled, .badge-suspended, .badge-out-of-stock { background: rgba(230, 57, 70, .14); color: #a81f2c; }
 [data-theme="dark"] .badge-delivered, [data-theme="dark"] .badge-active, [data-theme="dark"] .badge-in-stock, [data-theme="dark"] .badge-synced { color: #b6f55a; }
 [data-theme="dark"] .badge-pending, [data-theme="dark"] .badge-low-stock, [data-theme="dark"] .badge-local-only { color: #ffd166; }
-[data-theme="dark"] .badge-processing, [data-theme="dark"] .badge-simulated { color: #8ab4ff; }
-[data-theme="dark"] .badge-shipped { color: #c3a8ff; }
+[data-theme="dark"] .badge-processing, [data-theme="dark"] .badge-simulated, [data-theme="dark"] .badge-order-confirmed { color: #8ab4ff; }
+[data-theme="dark"] .badge-shipped, [data-theme="dark"] .badge-packed, [data-theme="dark"] .badge-out-for-delivery { color: #c3a8ff; }
 [data-theme="dark"] .badge-cancelled, [data-theme="dark"] .badge-suspended, [data-theme="dark"] .badge-out-of-stock { color: #ff8b95; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip.chip-on { background: var(--lime); color: #111; border-color: var(--lime); }

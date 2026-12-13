@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useProducts } from '../hooks/useProducts.js';
+import { useAuth } from '../hooks/useAuth.js';
 import { useCart } from '../hooks/useCart.js';
 import { useWishlist } from '../hooks/useWishlist.js';
 import { useToast } from '../hooks/useToast.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
+import { useRecentlyViewed } from '../hooks/useRecentlyViewed.js';
+import { usePlatformData } from '../hooks/usePlatformData.js';
+import { getOrders } from '../services/accountService.js';
+import { getPersonalizedRecommendations } from '../services/recommendationService.js';
+import { collectAllCustomerOrders } from '../services/reportService.js';
+import { updatePlatformData } from '../services/platformStore.js';
 import { sortProducts } from '../utils/productUtils.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { validateNewsletter } from '../utils/validation.js';
@@ -25,13 +32,13 @@ function useCountdownToMidnight() {
   const [t, setT] = useState(calc);
   useEffect(() => {
     const id = setInterval(() => setT(calc()), 1000);
-    return () => clearInterval(id); // cleaned up on unmount
+    return () => clearInterval(id);
   }, []);
   return t;
 }
 const pad = (n) => String(n).padStart(2, '0');
 
-function DealSpotlight({ product }) {
+function DealSpotlight({ product, campaign }) {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { showToast } = useToast();
@@ -41,12 +48,12 @@ function DealSpotlight({ product }) {
     <section className="deal-section" id="deals" aria-labelledby="deal-title">
       <div className="section-wrap deal-inner">
         <div className="deal-visual">
-          <div className="deal-sticker">DEAL<br />OF THE<br />DAY</div>
+          <div className="deal-sticker">FLASH<br />SALE<br />DROP</div>
           <span className="floating-chip">{product.discount}% OFF</span>
           <img src={product.images[0] || product.image} alt={product.name} loading="lazy" decoding="async" onError={onImageError} />
         </div>
         <div className="deal-copy">
-          <p className="eyebrow lime"><span></span> Today only · Limited stock</p>
+          <p className="eyebrow lime"><span></span> {campaign ? campaign.title : 'Flash Sale · Limited stock'}</p>
           <div className="countdown" role="timer" aria-label="Time remaining">
             <div><b>{pad(t.h)}</b><span>hrs</span></div><i>:</i>
             <div><b>{pad(t.m)}</b><span>min</span></div><i>:</i>
@@ -55,7 +62,7 @@ function DealSpotlight({ product }) {
           <p className="product-kicker">{product.category.toUpperCase()}</p>
           <h2 id="deal-title">{product.name}</h2>
           {product.rating != null && <div className="rating"><StarIcon /> <b>{product.rating.toFixed(1)}</b> <small>({product.reviews.length || 'verified'} reviews)</small></div>}
-          <p className="deal-description">{product.description}</p>
+          <p className="deal-description">{campaign?.subtitle || product.description}</p>
           <div className="price-line">
             <strong>{formatCurrency(product.price)}</strong>
             {product.oldPrice && <del>{formatCurrency(product.oldPrice)}</del>}
@@ -83,7 +90,15 @@ function Newsletter() {
     const errs = validateNewsletter({ email });
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    showToast('Subscribed! (Demo — no email is actually stored.)');
+    const clean = email.trim().toLowerCase();
+    updatePlatformData((d) => ({
+      ...d,
+      newsletter: [
+        { email: clean, subscribedAt: new Date().toISOString() },
+        ...(d.newsletter || []).filter((x) => x.email !== clean),
+      ],
+    }));
+    showToast('Subscribed to NovaTech deal drops & offers!');
     setEmail('');
   };
   return (
@@ -103,15 +118,70 @@ function Newsletter() {
 
 export default function Home() {
   useDocumentTitle('');
+  const { user } = useAuth();
   const { products, loading, error, refetch } = useProducts();
+  const { items: wishlist } = useWishlist();
+  const { items: recentlyViewed } = useRecentlyViewed();
+  const { data: platform } = usePlatformData();
+  const countdown = useCountdownToMidnight();
 
-  const { deals, spotlight, latest, categories } = useMemo(() => {
+  const activeCampaigns = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return (platform.campaigns || []).filter((c) => c.active && (!c.startAt || c.startAt <= today) && (!c.endAt || c.endAt >= today));
+  }, [platform.campaigns]);
+
+  const flashCampaign = activeCampaigns.find((c) => c.type === 'flash_sale') || null;
+  const bannerCampaign = activeCampaigns.find((c) => c.bannerText) || null;
+
+  const userOrders = useMemo(() => (user?.id ? getOrders(user.id) : []), [user?.id, platform]);
+
+  const { deals, spotlight, trending, bestSellers, recommended, specialOffers, latest, categories, brands } = useMemo(() => {
     const discounted = sortProducts(products.filter((p) => p.discount > 0), 'discount');
     const newest = sortProducts(products, products.some((p) => p.createdAt) ? 'newest' : 'featured');
+    const topRated = sortProducts(products.filter((p) => p.inStock), 'rating');
+
+    // Compute real best-seller counts from recorded orders; supplement with top-rated in-stock items
+    const salesCounts = new Map();
+    collectAllCustomerOrders().filter((o) => o.status !== 'Cancelled').forEach((o) => {
+      (o.items || []).forEach((it) => {
+        const pid = String(it.productId || it.id || '');
+        if (pid) salesCounts.set(pid, (salesCounts.get(pid) || 0) + Number(it.quantity || 1));
+      });
+    });
+    const best = [...products]
+      .sort((a, b) => (salesCounts.get(b.id) || 0) - (salesCounts.get(a.id) || 0) || (b.rating || 0) - (a.rating || 0))
+      .slice(0, 4);
+
+    const recs = getPersonalizedRecommendations({
+      products,
+      recentlyViewed,
+      wishlist,
+      orders: userOrders,
+      limit: 4,
+    });
+
     const cats = [...new Set(products.map((p) => p.category))].slice(0, 4)
       .map((c) => ({ name: c, count: products.filter((p) => p.category === c).length }));
-    return { deals: discounted.slice(0, 4), spotlight: discounted[0], latest: newest.slice(0, 8), categories: cats };
-  }, [products]);
+
+    const brandCounts = new Map();
+    products.forEach((p) => { if (p.brand) brandCounts.set(p.brand, (brandCounts.get(p.brand) || 0) + 1); });
+    const brandList = [...brandCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([name, count]) => ({ name, count }));
+
+    return {
+      deals: discounted.slice(0, 4),
+      spotlight: discounted[0],
+      trending: topRated.slice(0, 4),
+      bestSellers: best,
+      recommended: recs,
+      specialOffers: discounted.filter((p) => p.discount >= 12 || p.activeOffer).slice(0, 4),
+      latest: newest.slice(0, 8),
+      categories: cats,
+      brands: brandList,
+    };
+  }, [products, recentlyViewed, wishlist, userOrders]);
 
   return (
     <>
@@ -147,7 +217,11 @@ export default function Home() {
       </section>
 
       <section className="announce-bar" aria-label="Current promotion">
-        <div>END OF SEASON EVENT <b>·</b> UP TO 40% OFF <b>·</b> FREE EXPRESS DELIVERY <b>·</b> NO COST EMI AVAILABLE <b>·</b> END OF SEASON EVENT <b>·</b> UP TO 40% OFF <b>·</b></div>
+        <div>
+          {bannerCampaign
+            ? `${bannerCampaign.bannerText} · ${bannerCampaign.bannerText} · `
+            : 'END OF SEASON EVENT · UP TO 40% OFF · FREE EXPRESS DELIVERY · NO COST EMI AVAILABLE · '}
+        </div>
       </section>
 
       <section className="section-wrap premium-showcase" aria-labelledby="premium-title">
@@ -168,11 +242,40 @@ export default function Home() {
         <>
           <section className="section-wrap offers-showcase" id="offers" aria-labelledby="offers-title">
             <div className="section-heading">
-              <div><p className="eyebrow"><span></span> Prices worth moving for</p><h2 id="offers-title">Hot Deals &amp; Limited Drops</h2></div>
+              <div>
+                <p className="eyebrow"><span></span> Flash Sale · Ends in {pad(countdown.h)}:{pad(countdown.m)}:{pad(countdown.s)}</p>
+                <h2 id="offers-title">{flashCampaign ? flashCampaign.title : 'Flash Sale & Limited Drops'}</h2>
+              </div>
               <Link className="text-link" to="/products?sort=discount">View all deals <span></span></Link>
             </div>
             {loading ? <ProductSkeleton count={4} /> : <ProductGrid products={deals} />}
           </section>
+
+          {!loading && recommended.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="rec-title">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow"><span></span> Personalized AI picks</p>
+                  <h2 id="rec-title">Recommended For You</h2>
+                </div>
+                <Link className="text-link" to="/products">Explore all <span></span></Link>
+              </div>
+              <ProductGrid products={recommended} />
+            </section>
+          )}
+
+          {!loading && recentlyViewed.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="recent-viewed-title">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow"><span></span> Continue browsing</p>
+                  <h2 id="recent-viewed-title">Recently Viewed Products</h2>
+                </div>
+                <Link className="text-link" to="/products">Catalog <span></span></Link>
+              </div>
+              <ProductGrid products={recentlyViewed.slice(0, 4)} />
+            </section>
+          )}
 
           {!loading && categories.length > 0 && (
             <section className="section-wrap collections" id="categories" aria-labelledby="categories-title">
@@ -190,11 +293,57 @@ export default function Home() {
             </section>
           )}
 
-          {!loading && spotlight && <DealSpotlight product={spotlight} />}
+          {!loading && spotlight && <DealSpotlight product={spotlight} campaign={flashCampaign} />}
+
+          {!loading && trending.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="trending-title">
+              <div className="section-heading">
+                <div><p className="eyebrow"><span></span> Highest rated</p><h2 id="trending-title">Trending Products</h2></div>
+                <Link className="text-link" to="/products?sort=rating">See top rated <span></span></Link>
+              </div>
+              <ProductGrid products={trending} />
+            </section>
+          )}
+
+          {!loading && bestSellers.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="best-title">
+              <div className="section-heading">
+                <div><p className="eyebrow"><span></span> Customer favorites</p><h2 id="best-title">Best-Selling Products</h2></div>
+                <Link className="text-link" to="/products">Shop all <span></span></Link>
+              </div>
+              <ProductGrid products={bestSellers} />
+            </section>
+          )}
+
+          {!loading && specialOffers.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="special-title">
+              <div className="section-heading">
+                <div><p className="eyebrow"><span></span> Curated markdowns</p><h2 id="special-title">Special Offers</h2></div>
+                <Link className="text-link" to="/products?sort=discount">All offers <span></span></Link>
+              </div>
+              <ProductGrid products={specialOffers} />
+            </section>
+          )}
+
+          {!loading && brands.length > 0 && (
+            <section className="section-wrap offers-showcase" aria-labelledby="brands-title">
+              <div className="section-heading">
+                <div><p className="eyebrow"><span></span> Official partners</p><h2 id="brands-title">Featured Brands</h2></div>
+              </div>
+              <div className="brand-strip">
+                {brands.map((b) => (
+                  <Link key={b.name} to={`/products?brand=${encodeURIComponent(b.name)}`} className="brand-pill">
+                    <strong>{b.name}</strong>
+                    <small>{b.count} item{b.count === 1 ? '' : 's'}</small>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="section-wrap products-section" id="shop" aria-labelledby="products-title">
             <div className="section-heading product-heading">
-              <div><p className="eyebrow"><span></span> Curated essentials</p><h2 id="products-title">Just landed.</h2></div>
+              <div><p className="eyebrow"><span></span> Curated essentials</p><h2 id="products-title">Recently Added Products</h2></div>
               <Link className="text-link" to="/products">Browse &amp; filter all <span></span></Link>
             </div>
             {loading ? <ProductSkeleton count={8} /> : <ProductGrid products={latest} />}

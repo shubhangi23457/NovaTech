@@ -8,6 +8,9 @@ const LINKS = [
   { to: '/seller/dashboard', label: 'Overview', end: true },
   { to: '/seller/dashboard/products', label: 'Products' },
   { to: '/seller/dashboard/orders', label: 'Orders' },
+  { to: '/seller/dashboard/inventory', label: 'Inventory' },
+  { to: '/seller/dashboard/returns', label: 'Returns & Refunds' },
+  { to: '/seller/dashboard/profit', label: 'Profit Calculator' },
   { to: '/seller/dashboard/users', label: 'Users & sellers', adminOnly: true },
 ];
 

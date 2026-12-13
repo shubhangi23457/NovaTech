@@ -3,12 +3,14 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { useCart } from '../hooks/useCart.js';
 import { useWishlist } from '../hooks/useWishlist.js';
+import { useCompare } from '../hooks/useCompare.js';
+import { useNotifications } from '../hooks/useNotifications.js';
 import { useTheme } from '../hooks/useTheme.js';
 import { useToast } from '../hooks/useToast.js';
 import { getAddresses } from '../services/accountService.js';
 import { CATALOG_CATEGORIES } from '../services/productService.js';
 import { formatCategory } from '../utils/categories.js';
-import { CartIcon, HeartIcon, PinIcon, SearchIcon, UserIcon } from './Icons.jsx';
+import { BellIcon, CartIcon, CompareIcon, HeartIcon, PinIcon, SearchIcon, UserIcon } from './Icons.jsx';
 import ThemeIcon from './ThemeIcon.jsx';
 
 const NAV_CATEGORIES = [...new Set(CATALOG_CATEGORIES.map(formatCategory))];
@@ -17,6 +19,8 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
   const { user, isAuthenticated, logout } = useAuth();
   const { totalItems } = useCart();
   const { count: wishCount } = useWishlist();
+  const { count: compareCount } = useCompare();
+  const { unreadCount } = useNotifications();
   const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -82,7 +86,7 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
                   <UserIcon />
                   <div><small>Hello, {user.name.split(' ')[0]}</small><strong>Account</strong></div>
                 </Link>
-                <button type="button" className="top-nav-link" onClick={handleLogout}>
+                <button type="button" className="top-nav-link top-nav-logout" onClick={handleLogout}>
                   <div><small>Signed in</small><strong>Logout</strong></div>
                 </button>
               </>
@@ -90,6 +94,20 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
               <Link className="top-nav-link" to="/login">
                 <UserIcon />
                 <div><small>Hello, sign in</small><strong>Login</strong></div>
+              </Link>
+            )}
+
+            <Link className="top-nav-link top-nav-compare" to="/compare" aria-label={`Compare products, ${compareCount} selected`}>
+              <CompareIcon />
+              <strong>Compare</strong>
+              <b className={`count-badge ${compareCount > 0 ? 'visible' : ''}`}>{compareCount}</b>
+            </Link>
+
+            {isAuthenticated && (
+              <Link className="top-nav-link" to="/notifications" aria-label={`Notifications, ${unreadCount} unread`}>
+                <BellIcon />
+                <strong>Alerts</strong>
+                <b className={`count-badge ${unreadCount > 0 ? 'visible' : ''}`}>{unreadCount}</b>
               </Link>
             )}
 
@@ -119,6 +137,7 @@ export default function Navbar({ onOpenCart, onOpenMenu }) {
           <NavLink className={secClass} to="/search">Search</NavLink>
           <Link className="sec-nav-link" to="/products?sort=discount">Deals</Link>
           <NavLink className={secClass} to="/wishlist">Wishlist</NavLink>
+          <NavLink className={secClass} to="/compare">Compare{compareCount > 0 ? ` (${compareCount})` : ''}</NavLink>
           <NavLink className={secClass} to="/orders">Returns &amp; Orders</NavLink>
           <NavLink className={secClass} to="/seller">Sell Your Product</NavLink>
         </div>

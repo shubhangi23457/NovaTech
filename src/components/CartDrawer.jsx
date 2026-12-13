@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../hooks/useCart.js';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import SidePanel from './SidePanel.jsx';
+import FreeShippingBar from './FreeShippingBar.jsx';
 import { onImageError } from './ProductCard.jsx';
 import { PLACEHOLDER_IMAGE } from '../utils/image.js';
 
@@ -17,8 +18,9 @@ export default function CartDrawer({ open, onClose }) {
       title={`Shopping bag (${totalItems})`}
       footer={(
         <div className="panel-foot">
+          {items.length > 0 && <FreeShippingBar subtotal={subtotal} />}
           <div className="subtotal"><span>Subtotal</span><strong>{formatCurrency(subtotal)}</strong></div>
-          <small>Shipping and taxes calculated at checkout.</small>
+          <small>Shipping and coupons calculated at checkout.</small>
           <Link className="button button-lime full" to="/cart" onClick={onClose}>View bag</Link>
           {items.length > 0 && <Link className="button button-outline full" style={{ marginTop: 8 }} to="/checkout" onClick={onClose}>Checkout</Link>}
         </div>
