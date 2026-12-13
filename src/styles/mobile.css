@@ -4,12 +4,30 @@
    100% unchanged, and 100% faithful to NovaTech's light/dark theme tokens.
    ========================================================================== */
 
+.hero-slide-media-link {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+
 .mobile-only {
     display: none;
 }
 
 @media (min-width: 768px) {
-    .mobile-only {
+    .hero-slide-media-link {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+
+.mobile-only {
         display: none !important;
     }
 }
@@ -93,7 +111,16 @@
 }
 
 @media (max-width: 767px) {
-    .mobile-only {
+    .hero-slide-media-link {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+
+.mobile-only {
         display: initial;
     }
 
@@ -245,7 +272,7 @@
 
     .hero-art.hero-carousel {
         order: -1;
-        height: 230px;
+        height: 240px;
         border-radius: 18px;
     }
 
@@ -253,26 +280,15 @@
         padding: 34px 14px 36px;
     }
 
-    .hero-model {
-        display: none;
+    .hero-model,
+    .hero-status,
+    .hero-slide-footer {
+        display: none !important;
     }
 
     .hero-slide-media {
-        inset: 26px 20px 84px;
-    }
-
-    .hero-slide-footer {
-        padding: 8px 10px;
-        border-radius: 12px;
-        gap: 8px;
-    }
-
-    .hero-slide-title {
-        font-size: 13px;
-    }
-
-    .hero-carousel .hero-price strong {
-        font-size: 15px;
+        inset: 42px 28px 42px;
+        pointer-events: auto;
     }
 
     .hero-carousel-arrow {

@@ -121,13 +121,15 @@ export default function HeroCarousel({ deals = [], loading = false }) {
                 <div className="hero-model" aria-hidden="true">NOVA<br />TECH</div>
                 <div className="hero-slide-media">
                   {imgSrc && (
-                    <img
-                      src={imgSrc}
-                      alt={deal.name}
-                      fetchpriority={idx === 0 ? 'high' : 'auto'}
-                      decoding="async"
-                      onError={onImageError}
-                    />
+                    <Link to={`/products/${deal.id}`} tabIndex={-1} className="hero-slide-media-link" aria-label={`View ${deal.name}`}>
+                      <img
+                        src={imgSrc}
+                        alt={deal.name}
+                        fetchpriority={idx === 0 ? 'high' : 'auto'}
+                        decoding="async"
+                        onError={onImageError}
+                      />
+                    </Link>
                   )}
                 </div>
 
