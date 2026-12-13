@@ -17,6 +17,7 @@ import { formatCurrency } from '../utils/formatCurrency.js';
 import { validateNewsletter } from '../utils/validation.js';
 import ProductGrid from '../components/ProductGrid.jsx';
 import ProductSkeleton from '../components/ProductSkeleton.jsx';
+import HeroCarousel from '../components/HeroCarousel.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import FormInput from '../components/FormInput.jsx';
 import { HeartIcon, StarIcon } from '../components/Icons.jsx';
@@ -135,10 +136,21 @@ export default function Home() {
 
   const userOrders = useMemo(() => (user?.id ? getOrders(user.id) : []), [user?.id, platform]);
 
-  const { deals, spotlight, trending, bestSellers, recommended, specialOffers, latest, categories, brands } = useMemo(() => {
+  const { deals, heroDeals, spotlight, trending, bestSellers, recommended, specialOffers, latest, categories, brands } = useMemo(() => {
     const discounted = sortProducts(products.filter((p) => p.discount > 0), 'discount');
     const newest = sortProducts(products, products.some((p) => p.createdAt) ? 'newest' : 'featured');
     const topRated = sortProducts(products.filter((p) => p.inStock), 'rating');
+
+    // Pick up to 6 Deals of the Day for the hero carousel (prioritizing in-stock discounted items).
+    const heroDealIds = new Set();
+    const heroDealsList = [];
+    for (const p of [...discounted.filter((x) => x.inStock), ...discounted, ...topRated, ...newest]) {
+      if (heroDealsList.length >= 6) break;
+      if (!heroDealIds.has(p.id)) {
+        heroDealIds.add(p.id);
+        heroDealsList.push(p);
+      }
+    }
 
     // Compute real best-seller counts from recorded orders; supplement with top-rated in-stock items
     const salesCounts = new Map();
@@ -172,6 +184,7 @@ export default function Home() {
 
     return {
       deals: discounted.slice(0, 4),
+      heroDeals: heroDealsList,
       spotlight: discounted[0],
       trending: topRated.slice(0, 4),
       bestSellers: best,
@@ -203,17 +216,7 @@ export default function Home() {
             <span>Concierge support, 24/7</span><span>Handpicked premium launches</span><span>Secure checkout and fast fulfillment</span>
           </div>
         </div>
-        <div className="hero-art tilt-surface" aria-label="Featured product">
-          <div className="orb orb-one"></div><div className="orb orb-two"></div><div className="hero-grid" aria-hidden="true"></div>
-          <div className="hero-label top-label"><span>01</span> NEW ARRIVALS</div>
-          <div className="hero-label bottom-label"><span>48H</span> DISPATCH</div>
-          <div className="hero-status"><i></i> IN STOCK</div>
-          <div className="hero-product-card">
-            <div className="hero-model">NOVA<br />TECH</div>
-            {latest[0] && <img src={latest[0].images[0] || latest[0].image} alt={latest[0].name} fetchpriority="high" decoding="async" onError={onImageError} />}
-            {latest[0] && <div className="hero-price"><span>from</span><strong>{formatCurrency(latest[0].price)}</strong></div>}
-          </div>
-        </div>
+        <HeroCarousel deals={heroDeals} loading={loading} />
       </section>
 
       <section className="announce-bar" aria-label="Current promotion">
