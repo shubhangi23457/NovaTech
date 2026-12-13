@@ -473,12 +473,24 @@ button:disabled, .button:disabled { opacity: .55; cursor: not-allowed; }
 }
 .hero-deal-add {
   border: 1px solid var(--line);
-  background: var(--ink);
+  background: #141516;
   color: var(--lime);
   border-radius: 999px;
   padding: 4px 10px;
   font: 600 11px var(--sans);
   cursor: pointer;
+  transition: background .15s ease;
+}
+.hero-deal-add:hover:not(:disabled) {
+  background: #232723;
+}
+[data-theme="dark"] .hero-deal-add {
+  background: var(--lime);
+  color: #141516;
+  border-color: rgba(20, 21, 22, .22);
+}
+[data-theme="dark"] .hero-deal-add:hover:not(:disabled) {
+  background: var(--lime-hover);
 }
 .hero-deal-add:disabled {
   opacity: .5;
