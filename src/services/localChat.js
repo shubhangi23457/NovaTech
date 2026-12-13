@@ -395,8 +395,8 @@ export function askLocalAssistant({ messages = [], products = [], query, orders 
 
   return [
     'I could not find an exact match for that in our catalog.',
-    '- Try searching by category or budget, like **phones under ₹20,000**, **laptops for programming**, **watches**, or **coupons**.',
-    '- Or ask about **returns**, **payments**, **delivery**, or **your latest order**.'
-    'You can also explore [All Products](/products).',
+    '- Try searching by category or budget, like phones under ₹20,000...',
+'- Or ask about returns, payments, delivery, or your latest order.',
+'You can also explore [All Products](/products).',
   ].join('\n');
 }

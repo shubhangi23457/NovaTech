@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
@@ -7,15 +8,16 @@ import { NotificationProvider } from './context/NotificationContext.jsx';
 import { CartProvider } from './context/CartContext.jsx';
 import { WishlistProvider } from './context/WishlistContext.jsx';
 import { CompareProvider } from './context/CompareContext.jsx';
+
 import MainLayout from './layouts/MainLayout.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
+
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import RoleRoute from './components/RoleRoute.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import PublicOnlyRoute from './components/PublicOnlyRoute.jsx';
-import RoleRoute from './components/RoleRoute.jsx';
-import ErrorBoundary from './components/ErrorBoundary.jsx';
 import LoadingSpinner from './components/LoadingSpinner.jsx';
+
 import Home from './pages/Home.jsx';
 import Products from './pages/Products.jsx';
 import SearchResults from './pages/SearchResults.jsx';
