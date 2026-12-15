@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 // The public path comes from VITE_BASE so the same code works everywhere:
 //   Vercel / Netlify / local        -> "/"            (default)
 //   GitHub Pages project site       -> "/<repo-name>/" (set in .github/workflows/deploy.yml)
+
+
 const normalizeBase = (value) => {
   const trimmed = String(value || '').trim().replace(/^\/+|\/+$/g, '');
   return trimmed ? `/${trimmed}/` : '/';
@@ -23,6 +25,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    
     test: {
       environment: 'jsdom',
       globals: true,

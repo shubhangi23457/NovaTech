@@ -33,6 +33,7 @@ Needs internet access when running: products come from the public DummyJSON API.
 | `/policies?policy=` | Store policies | public |
 | `/404`, `*` | Not found | public |
 
+
 ## Architecture
 ```
 src/
