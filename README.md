@@ -1,6 +1,6 @@
 # NovaTech — React e-commerce front end
 
-Electronics store built with **React 18, React Router 6, Context API and Vite**. Every page of the original HTML/JS site now lives in one React single-page app (`index.html` is the only entry point). The original NovaTech look is preserved (`src/styles/style.css` is the original stylesheet; `src/styles/app.css` adds the new bits).
+
 
 ## Run it
 ```bash
