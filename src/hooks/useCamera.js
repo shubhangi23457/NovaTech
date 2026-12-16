@@ -9,7 +9,6 @@ export function describeCameraError(err) {
   if (name === 'NotReadableError') return 'The camera is being used by another app. Close it and try again.';
   return 'The camera could not be started. You can upload a photo instead.';
 }
-
 /**
  * Camera hook: starts a getUserMedia stream, attaches it to `videoRef`, captures a still frame,
  * and ALWAYS stops the stream again on unmount / flip / stop so the camera light turns off.
